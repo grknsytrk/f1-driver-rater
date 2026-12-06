@@ -70,11 +70,15 @@ export interface TyreStintsProps {
     stints?: TyreStint[];
 }
 
+export function hasCompleteTyreStints(stints?: TyreStint[]): stints is TyreStint[] {
+    return Boolean(stints && stints.length > 0 && stints.every(stint => stint.compound !== 'UNKNOWN'));
+}
+
 /**
  * Renders official Pirelli F1 compound badges (`S`, `M`, `H`, `I`, `W`) for a driver's race stints.
  */
 export const TyreStints = memo(function TyreStints({ stints }: TyreStintsProps) {
-    if (!stints || stints.length === 0) return null;
+    if (!hasCompleteTyreStints(stints)) return null;
 
     const strategySummary = stints
         .map(stint => COMPOUND_VISUALS[stint.compound].label)

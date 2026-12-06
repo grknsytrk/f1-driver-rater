@@ -3,7 +3,7 @@ import { Timer, Undo2 } from 'lucide-react';
 import { getTeamColor } from '../types';
 import { getRaceRatingContext, type RaceRecap } from '../api/f1Api';
 import { getRaceTyreStints, type TyreStint } from '../api/openf1';
-import { TyreStints } from './TyreStints';
+import { hasCompleteTyreStints, TyreStints } from './TyreStints';
 import { saveRaceDriverRating, removeRaceDriverRating, getRaceRatings, markRaceRatingsCommunityEligible } from '../utils/storage';
 import type { CommunityRating, CommunityStatus } from '../utils/communityRatings';
 import { fetchWithMinDelay } from '../utils/delay';
@@ -146,7 +146,7 @@ const RatingDriverRow = memo(function RatingDriverRow({
                     </div>
                 </div>
 
-                {stints && stints.length > 0 && (
+                {hasCompleteTyreStints(stints) && (
                     <div className="ml-2 shrink-0 md:mr-3">
                         <TyreStints stints={stints} />
                     </div>

@@ -3,6 +3,7 @@ const OPENF1_BASE_URL = 'https://api.openf1.org/v1';
 
 const ARCHIVED_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const ACTIVE_TTL_MS = 12 * 60 * 60 * 1000;
+export const INCOMPLETE_TTL_MS = 15 * 60 * 1000;
 const EMPTY_STINTS_MAP = new Map<number, TyreStint[]>();
 
 export type TyreCompound = 'SOFT' | 'MEDIUM' | 'HARD' | 'INTERMEDIATE' | 'WET' | 'UNKNOWN';
@@ -41,7 +42,7 @@ interface StoredCacheEntry<T> {
 }
 
 const sessionsMemoryCache = new Map<string, OpenF1SessionRecord[]>();
-const stintsMemoryCache = new Map<number, Map<number, TyreStint[]>>();
+const stintsMemoryCache = new Map<number, StoredCacheEntry<Map<number, TyreStint[]>>>();
 const inFlightSessions = new Map<string, Promise<OpenF1SessionRecord[]>>();
 const inFlightStints = new Map<number, Promise<Map<number, TyreStint[]>>>();
 
@@ -53,7 +54,7 @@ function canUseFetch(): boolean {
     return true;
 }
 
-function readLocalCache<T>(key: string): T | null {
+function readLocalCacheEntry<T>(key: string): StoredCacheEntry<T> | null {
     if (typeof localStorage === 'undefined') return null;
     try {
         const raw = localStorage.getItem(key);
@@ -63,10 +64,23 @@ function readLocalCache<T>(key: string): T | null {
             localStorage.removeItem(key);
             return null;
         }
-        return parsed.value;
+        return parsed;
     } catch {
         return null;
     }
+}
+
+function readLocalCache<T>(key: string): T | null {
+    return readLocalCacheEntry<T>(key)?.value ?? null;
+}
+
+function hasUnknownStintCompound(grouped: Map<number, TyreStint[]>): boolean {
+    for (const stints of grouped.values()) {
+        if (stints.some(stint => stint.compound === 'UNKNOWN')) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function writeLocalCache<T>(key: string, value: T, ttlMs: number): void {
@@ -244,14 +258,29 @@ async function fetchOpenF1StintsForSession(
     isArchived: boolean,
 ): Promise<Map<number, TyreStint[]>> {
     const mem = stintsMemoryCache.get(sessionKey);
-    if (mem) return mem;
+    if (mem) {
+        if (mem.expiresAt > Date.now()) {
+            return mem.value;
+        }
+        stintsMemoryCache.delete(sessionKey);
+    }
 
     const storageKey = `openf1:stints:${sessionKey}`;
-    const stored = readLocalCache<Array<[number, TyreStint[]]>>(storageKey);
-    if (stored) {
-        const map = new Map<number, TyreStint[]>(stored);
-        stintsMemoryCache.set(sessionKey, map);
-        return map;
+    const storedEntry = readLocalCacheEntry<Array<[number, TyreStint[]]>>(storageKey);
+    if (storedEntry) {
+        const map = new Map<number, TyreStint[]>(storedEntry.value);
+        if (hasUnknownStintCompound(map) && storedEntry.expiresAt - Date.now() > INCOMPLETE_TTL_MS) {
+            if (typeof localStorage !== 'undefined') {
+                try {
+                    localStorage.removeItem(storageKey);
+                } catch {
+                    // Ignore storage errors cleanly
+                }
+            }
+        } else {
+            stintsMemoryCache.set(sessionKey, { expiresAt: storedEntry.expiresAt, value: map });
+            return map;
+        }
     }
 
     const existing = inFlightStints.get(sessionKey);
@@ -265,11 +294,14 @@ async function fetchOpenF1StintsForSession(
             if (!Array.isArray(data)) return EMPTY_STINTS_MAP;
             const grouped = groupStintsByDriverNumber(data as OpenF1StintRecord[]);
             if (grouped.size > 0) {
-                stintsMemoryCache.set(sessionKey, grouped);
+                const ttlMs = hasUnknownStintCompound(grouped)
+                    ? INCOMPLETE_TTL_MS
+                    : (isArchived ? ARCHIVED_TTL_MS : ACTIVE_TTL_MS);
+                stintsMemoryCache.set(sessionKey, { expiresAt: Date.now() + ttlMs, value: grouped });
                 writeLocalCache(
                     storageKey,
                     Array.from(grouped.entries()),
-                    isArchived ? ARCHIVED_TTL_MS : ACTIVE_TTL_MS,
+                    ttlMs,
                 );
             }
             return grouped;

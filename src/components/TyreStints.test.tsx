@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TyreStint } from '../api/openf1';
-import { TyreStints } from './TyreStints';
+import { hasCompleteTyreStints, TyreStints } from './TyreStints';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -52,5 +52,21 @@ describe('TyreStints', () => {
 
         const firstBadge = container.querySelector('span[title="Stint 1: Soft · L1–12 (12L)"]');
         expect(firstBadge).not.toBeNull();
+    });
+
+    it('renders nothing when any stint has an UNKNOWN compound', async () => {
+        const incompleteStints: TyreStint[] = [
+            { stintNumber: 1, compound: 'UNKNOWN', lapStart: 1, lapEnd: 21, lapCount: 21, tyreAgeAtStart: 21 },
+            { stintNumber: 2, compound: 'MEDIUM', lapStart: 22, lapEnd: 38, lapCount: 17, tyreAgeAtStart: 0 },
+            { stintNumber: 3, compound: 'SOFT', lapStart: 39, lapEnd: 58, lapCount: 20, tyreAgeAtStart: 3 },
+        ];
+
+        expect(hasCompleteTyreStints(incompleteStints)).toBe(false);
+
+        await act(async () => {
+            root.render(<TyreStints stints={incompleteStints} />);
+        });
+
+        expect(container.firstChild).toBeNull();
     });
 });
