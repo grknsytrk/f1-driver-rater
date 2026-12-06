@@ -29,6 +29,7 @@ import {
   ShareSnapshotRoute,
   StandingsRoute,
   TeammateWarsRoute,
+  WrappedRoute,
   preloadAwardsRoute,
   preloadQuickRateRoute,
   preloadRaceRatingRoute,
@@ -302,12 +303,13 @@ function App() {
   const isStandingsPage = pathParts[1] === 'standings';
   const isAwardsPage = pathParts[1] === 'awards';
   const isDriverProfilePage = pathParts[1] === 'driver';
+  const isWrappedPage = pathParts[1] === 'wrapped';
   const isSharePage = pathParts[0] === 'share';
   const isHomePage = pathname === '/' || pathname === '';
 
   const showResultsButton = Boolean(currentSeason);
   const showSeasonActions = Boolean(
-    currentSeason && !isResultsPage && !isQuickRatePage && !isRacePage && !isTeammateWarsPage && !isStandingsPage && !isAwardsPage && !isDriverProfilePage
+    currentSeason && !isResultsPage && !isQuickRatePage && !isRacePage && !isTeammateWarsPage && !isStandingsPage && !isAwardsPage && !isDriverProfilePage && !isWrappedPage
   );
   const mobileActionGridClass = showResultsButton ? 'grid-cols-5' : 'grid-cols-4';
 
@@ -567,6 +569,14 @@ function App() {
                 element={(
                   <Suspense fallback={<ResultsRouteFallback />}>
                     <ResultsRoute />
+                  </Suspense>
+                )}
+              />
+              <Route
+                path="/:season/wrapped"
+                element={(
+                  <Suspense fallback={<ResultsRouteFallback />}>
+                    <WrappedRoute />
                   </Suspense>
                 )}
               />

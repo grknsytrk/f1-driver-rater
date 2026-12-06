@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo, startTransition } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
-import { Trophy, BarChart3, RotateCcw, ImageDown, AlertTriangle, Upload, FileJson, ChevronsUp, Link2 } from 'lucide-react';
+import { Trophy, BarChart3, RotateCcw, ImageDown, AlertTriangle, Upload, FileJson, ChevronsUp, Link2, Sparkles } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, LineChart, CartesianGrid, ReferenceLine } from 'recharts';
 import { toast } from 'sonner';
 import { Tooltip as ShadcnTooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -44,6 +44,8 @@ interface ResultsDashboardProps {
     season: string;
     onReset: () => void;
     onSelectDriver?: (driverId: string) => void;
+    onOpenWrapped?: () => void;
+    onPreloadWrapped?: () => void;
 }
 
 type DriverRatingsSortKey = 'myAverage' | 'communityAverage' | 'votes';
@@ -119,7 +121,7 @@ function rankBreakdownDrivers<T extends DriverRow>(drivers: T[], minimumRatedRac
     });
 }
 
-export function ResultsDashboard({ season, onReset, onSelectDriver }: ResultsDashboardProps) {
+export function ResultsDashboard({ season, onReset, onSelectDriver, onOpenWrapped, onPreloadWrapped }: ResultsDashboardProps) {
     const storageSnapshot = useRatingStorage();
     const policyConsent = useSitePolicyConsent();
     const {
@@ -635,11 +637,25 @@ export function ResultsDashboard({ season, onReset, onSelectDriver }: ResultsDas
                             <div className="h-px w-16 md:w-32 bg-[var(--accent-red)] mt-2" />
                         </div>
 
-                        <div
-                            role="group"
-                            aria-label="Results dashboard rating source"
-                            className="inline-flex self-start md:self-auto border border-[var(--border-color)] bg-[var(--bg-darker)] p-1"
-                        >
+                        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+                            {onOpenWrapped && (
+                                <button
+                                    type="button"
+                                    onClick={onOpenWrapped}
+                                    onMouseEnter={onPreloadWrapped}
+                                    onFocus={onPreloadWrapped}
+                                    className="group relative inline-flex items-center gap-2 overflow-hidden border border-[#F2D13D]/50 bg-gradient-to-r from-[#E10600]/25 via-[#FF6B00]/20 to-[#F2D13D]/20 px-3.5 md:px-4 py-2 font-ui text-[10px] md:text-xs font-bold uppercase tracking-wider text-white transition-all hover:border-[#F2D13D] hover:shadow-[0_0_24px_rgba(242,209,61,0.28)]"
+                                >
+                                    <Sparkles size={14} className="text-[#F2D13D] transition-transform group-hover:rotate-12 group-hover:scale-110" />
+                                    <span>{season} WRAPPED</span>
+                                </button>
+                            )}
+
+                            <div
+                                role="group"
+                                aria-label="Results dashboard rating source"
+                                className="inline-flex border border-[var(--border-color)] bg-[var(--bg-darker)] p-1"
+                            >
                             <button
                                 type="button"
                                 aria-pressed={activeMode === 'personal'}
@@ -660,6 +676,7 @@ export function ResultsDashboard({ season, onReset, onSelectDriver }: ResultsDas
                             >
                                 COMMUNITY
                             </button>
+                            </div>
                         </div>
                     </div>
 
