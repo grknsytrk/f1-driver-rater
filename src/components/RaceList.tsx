@@ -261,10 +261,12 @@ interface RaceListProps {
     season: string;
     onSelectRace: (race: Race) => void;
     onRacePrefetch?: (season: string, round: string) => void;
+    onOpenWrapped?: () => void;
+    onPreloadWrapped?: () => void;
     loading?: boolean;
 }
 
-export function RaceList({ races, season, onSelectRace, onRacePrefetch, loading }: RaceListProps) {
+export function RaceList({ races, season, onSelectRace, onRacePrefetch, onOpenWrapped, onPreloadWrapped, loading }: RaceListProps) {
     const [showScrollTop, setShowScrollTop] = useState(false);
     const isScrollingToTop = useRef(false);
 
@@ -335,6 +337,38 @@ export function RaceList({ races, season, onSelectRace, onRacePrefetch, loading 
                     />
                 ))}
             </div>
+
+            {/* Bottom Season Wrapped Telemetry Entry */}
+            {onOpenWrapped && (
+                <button
+                    type="button"
+                    onClick={onOpenWrapped}
+                    onMouseEnter={onPreloadWrapped}
+                    onFocus={onPreloadWrapped}
+                    className="group w-full border-t border-[var(--border-color)] border-l-4 border-l-[var(--accent-red)] bg-[var(--bg-panel)] px-4 py-5 sm:px-6 text-left transition-colors hover:bg-[var(--bg-panel-hover)]"
+                >
+                    <div className="flex items-center justify-between gap-4">
+                        <div className="min-w-0">
+                            <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.26em] text-[var(--accent-red)]">
+                                SEASON RECAP // TELEMETRY STORY
+                            </div>
+                            <div className="mt-1 font-display text-xl sm:text-2xl uppercase tracking-tight text-white group-hover:text-[var(--accent-yellow)] transition-colors">
+                                {season} SEASON WRAPPED
+                            </div>
+                            <div className="mt-1 font-oxanium text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+                                {ratedCount > 0
+                                    ? `${ratedCount}/${completedCount} RACES RATED · SCROLL YOUR PERSONAL TELEMETRY`
+                                    : 'SCROLL THROUGH YOUR SEASON VERDICT OR COMMUNITY WRAPPED'}
+                            </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2 border border-[var(--border-sharp)] bg-[var(--bg-darker)] px-3 py-2 font-oxanium text-[10px] font-bold uppercase tracking-[0.2em] text-white transition-colors group-hover:border-[var(--accent-red)] group-hover:text-[var(--accent-red)]">
+                            <span className="hidden sm:inline">OPEN WRAPPED</span>
+                            <ChevronRight size={16} />
+                        </div>
+                    </div>
+                </button>
+            )}
 
             {/* F1 Style Scroll to Top Button */}
             <AnimatePresence>

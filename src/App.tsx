@@ -36,6 +36,7 @@ import {
   preloadResultsRoute,
   preloadStandingsRoute,
   preloadTeammateWarsRoute,
+  preloadWrappedRoute,
   scheduleSeasonRoutePrefetch,
 } from './routes/routeChunks';
 import { fetchWithMinDelay } from './utils/delay';
@@ -222,6 +223,8 @@ function RacesPage() {
         season={season}
         onSelectRace={handleSelectRace}
         onRacePrefetch={preloadRaceRatingRoute}
+        onOpenWrapped={() => navigate(`/${season}/wrapped`)}
+        onPreloadWrapped={preloadWrappedRoute}
         loading={loading}
       />
     </m.div>
@@ -339,6 +342,8 @@ function App() {
       navigate(`/${currentSeason}`);
     } else if (isAwardsPage && currentSeason) {
       navigate(`/${currentSeason}`);
+    } else if (isWrappedPage && currentSeason) {
+      navigate(`/${currentSeason}`);
     } else {
       navigate('/');
     }
@@ -430,6 +435,12 @@ function App() {
                     <>
                       <span className="text-[var(--text-muted)]">/</span>
                       <span className="font-oxanium text-xs text-[var(--accent-yellow)] uppercase">Driver Profile</span>
+                    </>
+                  )}
+                  {isWrappedPage && (
+                    <>
+                      <span className="text-[var(--text-muted)]">/</span>
+                      <span className="font-oxanium text-xs text-[var(--accent-yellow)] uppercase">Wrapped</span>
                     </>
                   )}
                 </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface WrappedCounterProps {
     value: number;
@@ -17,15 +17,36 @@ export function WrappedCounter({
     suffix = '',
     className = '',
 }: WrappedCounterProps) {
+    const ref = useRef<HTMLSpanElement | null>(null);
+    const [hasEntered, setHasEntered] = useState(false);
     const [displayValue, setDisplayValue] = useState(0);
 
     useEffect(() => {
-        if (typeof window === 'undefined') {
-            setDisplayValue(value);
+        if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
+            setHasEntered(true);
             return;
         }
+        const el = ref.current;
+        if (!el) return;
 
-        const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some(entry => entry.isIntersecting)) {
+                    setHasEntered(true);
+                    observer.disconnect();
+                }
+            },
+            { threshold: 0.25 },
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => {
+        if (!hasEntered) return;
+
+        const prefersReducedMotion = typeof window !== 'undefined'
+            && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         if (prefersReducedMotion || durationMs <= 0) {
             setDisplayValue(value);
             return;
@@ -38,7 +59,6 @@ export function WrappedCounter({
             if (startTime === null) startTime = timestamp;
             const elapsed = timestamp - startTime;
             const progress = Math.min(1, elapsed / durationMs);
-            // Ease-out expo for dramatic Spotify-style stat count-up
             const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
             setDisplayValue(value * eased);
 
@@ -51,14 +71,14 @@ export function WrappedCounter({
 
         rafId = window.requestAnimationFrame(tick);
         return () => window.cancelAnimationFrame(rafId);
-    }, [value, durationMs]);
+    }, [hasEntered, value, durationMs]);
 
     const formatted = decimals > 0
         ? displayValue.toFixed(decimals)
         : Math.round(displayValue).toLocaleString();
 
     return (
-        <span className={`tabular-nums ${className}`}>
+        <span ref={ref} className={`tabular-nums ${className}`}>
             {prefix}{formatted}{suffix}
         </span>
     );

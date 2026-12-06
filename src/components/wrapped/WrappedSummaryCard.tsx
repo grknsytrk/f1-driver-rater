@@ -9,36 +9,33 @@ interface WrappedSummaryCardProps {
 
 export function WrappedSummaryCard({ data, cardRef, compact = false }: WrappedSummaryCardProps) {
     const champion = data.champion;
-    const accent = champion?.teamColor || data.persona.accentColor || '#E10600';
 
     return (
         <div
             ref={cardRef}
-            className={`relative overflow-hidden text-white ${
-                compact
-                    ? 'w-full rounded-xl border border-white/15 p-4'
-                    : 'w-[420px] h-[746px] p-6 flex flex-col justify-between'
+            className={`relative overflow-hidden border border-[#15171C] bg-[#08090C] text-white ${
+                compact ? 'w-full p-5' : 'w-[540px] p-8'
             }`}
-            style={{
-                background: `radial-gradient(circle at 85% 15%, ${accent}44 0%, transparent 52%), radial-gradient(circle at 10% 90%, #E1060033 0%, transparent 48%), linear-gradient(160deg, #090B10 0%, #11141D 52%, #07080C 100%)`,
-                fontFamily: 'Formula1, sans-serif',
-            }}
+            style={{ fontFamily: 'Formula1, sans-serif' }}
         >
-            {/* Top header */}
-            <div className="relative z-10 flex items-start justify-between gap-2 border-b border-white/10 pb-3">
-                <div>
-                    <div className="text-[9px] font-bold tracking-[0.28em] text-[#E10600] uppercase">
-                        {data.mode === 'community' ? 'COMMUNITY EDITION' : 'SEASON WRAPPED'}
+            {/* Top red telemetry accent */}
+            <div className="absolute top-0 left-0 right-0 h-[3px] bg-[#E10600]" />
+
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-[#15171C] pb-4">
+                <div className="border-l-4 border-[#E10600] pl-3">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.26em] text-[#E10600]">
+                        {data.mode === 'community' ? 'COMMUNITY VERDICT' : 'SEASON WRAPPED'}
                     </div>
-                    <div className={`${compact ? 'text-2xl' : 'text-3xl'} font-black tracking-tight leading-none mt-1`}>
-                        {data.season} <span className="text-white/50">F1</span>
+                    <div className={`${compact ? 'text-2xl' : 'text-4xl'} font-black uppercase tracking-tight leading-none mt-1`}>
+                        {data.season} <span className="text-[#55575E]">SEASON</span>
                     </div>
                 </div>
                 <div
-                    className="rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider border"
+                    className="border border-[#2A2C32] bg-[#0F1116] px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.18em]"
                     style={{
-                        borderColor: `${data.persona.accentColor}66`,
-                        backgroundColor: `${data.persona.accentColor}1A`,
+                        borderLeftWidth: '3px',
+                        borderLeftColor: data.persona.accentColor,
                         color: data.persona.accentColor,
                     }}
                 >
@@ -46,37 +43,30 @@ export function WrappedSummaryCard({ data, cardRef, compact = false }: WrappedSu
                 </div>
             </div>
 
-            {/* Champion spotlight */}
+            {/* Champion Block */}
             {champion && (
                 <div
-                    className={`relative z-10 ${compact ? 'my-3 p-3' : 'my-4 p-4'} rounded-xl border border-white/10 overflow-hidden`}
-                    style={{
-                        background: `linear-gradient(135deg, ${champion.teamColor}28 0%, rgba(15,17,22,0.88) 70%)`,
-                    }}
+                    className={`border border-[#15171C] bg-[#0F1116] ${compact ? 'my-4 p-3.5' : 'my-5 p-4'}`}
+                    style={{ borderLeft: `4px solid ${champion.teamColor}` }}
                 >
-                    <div
-                        className="absolute left-0 top-0 bottom-0 w-1"
-                        style={{ backgroundColor: champion.teamColor }}
-                    />
-                    <div className="flex items-center justify-between gap-3 pl-2">
+                    <div className="flex items-center justify-between gap-4">
                         <div className="min-w-0">
-                            <div className="text-[9px] uppercase tracking-[0.22em] text-white/60">
+                            <div className="text-[9px] uppercase tracking-[0.24em] text-[#55575E]">
                                 DRIVER OF THE YEAR
                             </div>
-                            <div className={`${compact ? 'text-base' : 'text-xl'} font-black uppercase tracking-tight truncate mt-0.5`}>
+                            <div className={`${compact ? 'text-lg' : 'text-2xl'} font-black uppercase tracking-tight truncate mt-0.5`}>
                                 {champion.driverName}
                             </div>
-                            <div className="text-[10px] uppercase tracking-wider text-white/70 truncate">
+                            <div className="text-[10px] uppercase tracking-[0.16em] text-[#8E9196] truncate">
                                 {champion.constructorName}
                             </div>
-                            <div className="mt-2 inline-flex items-baseline gap-1.5">
+                            <div className="mt-2.5 flex items-baseline gap-1.5">
                                 <span
-                                    className={`${compact ? 'text-2xl' : 'text-3xl'} font-black tabular-nums leading-none`}
-                                    style={{ color: '#F2D13D' }}
+                                    className={`${compact ? 'text-2xl' : 'text-3xl'} font-black tabular-nums leading-none text-[#F2D13D]`}
                                 >
                                     {champion.averageRating.toFixed(2)}
                                 </span>
-                                <span className="text-[10px] text-white/50 uppercase">/ 10 AVG</span>
+                                <span className="text-[10px] uppercase tracking-wider text-[#55575E]">/ 10 AVG</span>
                             </div>
                         </div>
 
@@ -85,35 +75,35 @@ export function WrappedSummaryCard({ data, cardRef, compact = false }: WrappedSu
                                 src={champion.portraitUrl}
                                 alt={champion.driverName}
                                 crossOrigin="anonymous"
-                                className={`${compact ? 'h-20 w-20' : 'h-28 w-28'} object-cover object-top shrink-0 drop-shadow-[0_6px_16px_rgba(0,0,0,0.75)]`}
+                                className={`${compact ? 'h-20 w-20' : 'h-28 w-28'} object-cover object-top shrink-0`}
                             />
                         )}
                     </div>
                 </div>
             )}
 
-            {/* Top 5 Ranked Drivers */}
-            <div className="relative z-10">
-                <div className="text-[9px] uppercase tracking-[0.24em] text-white/50 mb-2">
+            {/* Top 5 Hairline Table */}
+            <div className="border border-[#15171C] bg-[#0F1116]">
+                <div className="border-b border-[#15171C] bg-[#050608] px-3 py-1.5 text-[9px] uppercase tracking-[0.24em] text-[#55575E]">
                     TOP 5 RANKED DRIVERS
                 </div>
-                <div className="space-y-1.5">
+                <div className="divide-y divide-[#15171C]">
                     {data.top5.map((driver, index) => (
                         <div
                             key={driver.driverId}
-                            className="flex items-center justify-between gap-2 rounded-md bg-white/[0.04] px-2.5 py-1.5"
+                            className="flex items-center justify-between gap-3 px-3 py-2"
                             style={{ borderLeft: `3px solid ${driver.teamColor}` }}
                         >
-                            <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex items-center gap-3 min-w-0">
                                 <span
-                                    className="w-4 text-[11px] font-black tabular-nums"
+                                    className="w-5 text-xs font-black tabular-nums"
                                     style={{
-                                        color: index === 0 ? '#F2D13D' : index === 1 ? '#D1D5DB' : index === 2 ? '#CD7F32' : '#6B7280',
+                                        color: index === 0 ? '#F2D13D' : index === 1 ? '#D1D5DB' : index === 2 ? '#CD7F32' : '#55575E',
                                     }}
                                 >
-                                    {index + 1}
+                                    {String(index + 1).padStart(2, '0')}
                                 </span>
-                                <span className={`${compact ? 'text-[11px]' : 'text-xs'} font-bold uppercase truncate`}>
+                                <span className={`${compact ? 'text-xs' : 'text-sm'} font-bold uppercase truncate`}>
                                     {driver.driverName}
                                 </span>
                             </div>
@@ -125,46 +115,42 @@ export function WrappedSummaryCard({ data, cardRef, compact = false }: WrappedSu
                 </div>
             </div>
 
-            {/* Key Stats Strip */}
-            <div className={`relative z-10 grid grid-cols-4 gap-1.5 ${compact ? 'mt-3' : 'mt-4'}`}>
-                <div className="rounded-lg bg-white/[0.04] border border-white/10 p-2 text-center">
-                    <div className="text-sm font-black tabular-nums text-white">
-                        {data.isQuickRateOnly ? 'QR' : data.overview.racesRated}
-                    </div>
-                    <div className="text-[8px] uppercase tracking-wider text-white/50 mt-0.5">
+            {/* 4-Cell Telemetry Strip */}
+            <div className={`grid grid-cols-4 gap-px bg-[#15171C] border border-[#15171C] ${compact ? 'mt-4' : 'mt-5'}`}>
+                <div className="bg-[#0F1116] p-2.5">
+                    <div className="text-[8px] uppercase tracking-[0.2em] text-[#55575E]">
                         {data.isQuickRateOnly ? 'MODE' : 'RACES'}
                     </div>
+                    <div className="mt-1 text-base font-black tabular-nums text-white">
+                        {data.isQuickRateOnly ? 'QR' : data.overview.racesRated}
+                    </div>
                 </div>
-                <div className="rounded-lg bg-white/[0.04] border border-white/10 p-2 text-center">
-                    <div className="text-sm font-black tabular-nums text-white">
+                <div className="bg-[#0F1116] p-2.5">
+                    <div className="text-[8px] uppercase tracking-[0.2em] text-[#55575E]">RATINGS</div>
+                    <div className="mt-1 text-base font-black tabular-nums text-white">
                         {data.overview.totalRatingsCast}
                     </div>
-                    <div className="text-[8px] uppercase tracking-wider text-white/50 mt-0.5">
-                        RATINGS
-                    </div>
                 </div>
-                <div className="rounded-lg bg-white/[0.04] border border-white/10 p-2 text-center">
-                    <div className="text-sm font-black tabular-nums text-[#F2D13D]">
+                <div className="bg-[#0F1116] p-2.5">
+                    <div className="text-[8px] uppercase tracking-[0.2em] text-[#55575E]">MEAN</div>
+                    <div className="mt-1 text-base font-black tabular-nums text-[#F2D13D]">
                         {data.overview.overallAverage.toFixed(2)}
                     </div>
-                    <div className="text-[8px] uppercase tracking-wider text-white/50 mt-0.5">
-                        AVG
-                    </div>
                 </div>
-                <div className="rounded-lg bg-white/[0.04] border border-white/10 p-2 text-center">
-                    <div className="text-sm font-black tabular-nums text-[#00FF88]">
-                        {data.communityClash ? `${data.communityClash.alignmentScore}%` : data.overview.tenCount}
+                <div className="bg-[#0F1116] p-2.5">
+                    <div className="text-[8px] uppercase tracking-[0.2em] text-[#55575E]">
+                        {data.communityClash ? 'CONSENSUS' : '10/10s'}
                     </div>
-                    <div className="text-[8px] uppercase tracking-wider text-white/50 mt-0.5">
-                        {data.communityClash ? 'MATCH' : '10/10s'}
+                    <div className="mt-1 text-base font-black tabular-nums text-white">
+                        {data.communityClash ? `${data.communityClash.alignmentScore}%` : data.overview.tenCount}
                     </div>
                 </div>
             </div>
 
             {/* Footer */}
-            <div className={`relative z-10 flex items-center justify-between border-t border-white/10 ${compact ? 'mt-3 pt-2' : 'mt-4 pt-3'} text-[9px] uppercase tracking-[0.2em] text-white/40`}>
+            <div className="mt-5 flex items-center justify-between border-t border-[#15171C] pt-3 text-[9px] uppercase tracking-[0.22em] text-[#55575E]">
                 <span>F1 DRIVER RATING</span>
-                <span>{data.season} SEASON</span>
+                <span>{data.season} TELEMETRY DOSSIER</span>
             </div>
         </div>
     );

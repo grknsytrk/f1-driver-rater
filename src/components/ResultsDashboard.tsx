@@ -644,9 +644,9 @@ export function ResultsDashboard({ season, onReset, onSelectDriver, onOpenWrappe
                                     onClick={onOpenWrapped}
                                     onMouseEnter={onPreloadWrapped}
                                     onFocus={onPreloadWrapped}
-                                    className="group relative inline-flex items-center gap-2 overflow-hidden border border-[#F2D13D]/50 bg-gradient-to-r from-[#E10600]/25 via-[#FF6B00]/20 to-[#F2D13D]/20 px-3.5 md:px-4 py-2 font-ui text-[10px] md:text-xs font-bold uppercase tracking-wider text-white transition-all hover:border-[#F2D13D] hover:shadow-[0_0_24px_rgba(242,209,61,0.28)]"
+                                    className="group inline-flex items-center gap-2 border border-[var(--border-color)] border-l-2 border-l-[var(--accent-red)] bg-[var(--bg-panel)] px-3.5 md:px-4 py-2 font-ui text-[10px] md:text-xs font-bold uppercase tracking-wider text-white transition-colors hover:border-[var(--accent-red)] hover:bg-[var(--bg-panel-hover)]"
                                 >
-                                    <Sparkles size={14} className="text-[#F2D13D] transition-transform group-hover:rotate-12 group-hover:scale-110" />
+                                    <Sparkles size={13} className="text-[var(--accent-red)]" />
                                     <span>{season} WRAPPED</span>
                                 </button>
                             )}

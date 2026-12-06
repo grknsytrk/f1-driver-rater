@@ -1,48 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, m } from 'framer-motion';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { m, useScroll, useSpring, useTransform } from 'framer-motion';
 import { toPng } from 'html-to-image';
 import {
-    Award,
-    ChevronLeft,
-    ChevronRight,
+    ArrowDown,
+    ArrowUp,
     Download,
-    Flame,
-    Gauge,
-    Pause,
-    Play,
-    RotateCcw,
-    Shield,
-    Sparkles,
     TrendingDown,
     TrendingUp,
     Trophy,
     Users,
-    X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { SeasonWrappedData, WrappedMode } from '../../utils/seasonWrapped';
 import { CountryFlag } from '../../utils/countryFlags';
-import { WrappedBackground, type WrappedTheme } from './WrappedBackground';
 import { WrappedCounter } from './WrappedCounter';
 import { WrappedSummaryCard } from './WrappedSummaryCard';
-
-const SLIDE_DURATION_MS = 7500;
-
-type SlideId =
-    | 'intro'
-    | 'numbers'
-    | 'persona'
-    | 'champion'
-    | 'podium'
-    | 'highlights'
-    | 'community'
-    | 'summary';
-
-interface SlideDescriptor {
-    id: SlideId;
-    theme: WrappedTheme;
-    accentColor?: string;
-}
 
 export interface SeasonWrappedExperienceProps {
     data: SeasonWrappedData;
@@ -52,23 +24,70 @@ export interface SeasonWrappedExperienceProps {
     onStartRating: () => void;
 }
 
-const SLIDE_VARIANTS = {
-    enter: (direction: number) => ({
-        opacity: 0,
-        x: direction >= 0 ? 48 : -48,
-        scale: 0.96,
-    }),
-    center: {
-        opacity: 1,
-        x: 0,
-        scale: 1,
-    },
-    exit: (direction: number) => ({
-        opacity: 0,
-        x: direction >= 0 ? -48 : 48,
-        scale: 0.96,
-    }),
-};
+interface ChapterItem {
+    id: string;
+    code: string;
+    label: string;
+}
+
+const EASE_TELEMETRY = [0.16, 1, 0.3, 1] as const;
+
+function ChampionPortraitStage({
+    portraitUrl,
+    driverName,
+    teamColor,
+}: {
+    portraitUrl: string | null;
+    driverName: string;
+    teamColor: string;
+}) {
+    const stageRef = useRef<HTMLDivElement | null>(null);
+    const { scrollYProgress } = useScroll({
+        target: stageRef,
+        offset: ['start end', 'end start'],
+    });
+    const y = useTransform(scrollYProgress, [0, 1], [32, -32]);
+
+    return (
+        <div
+            ref={stageRef}
+            className="relative flex min-h-[320px] md:min-h-[420px] items-end justify-center overflow-hidden border border-[var(--border-color)] bg-[var(--bg-panel)]"
+            style={{ borderTop: `3px solid ${teamColor}` }}
+        >
+            {/* Subtle directional team telemetry wash */}
+            <div
+                className="pointer-events-none absolute inset-0 opacity-20"
+                style={{
+                    background: `linear-gradient(180deg, ${teamColor} 0%, transparent 65%)`,
+                }}
+            />
+            <div
+                className="pointer-events-none absolute inset-0 opacity-[0.04]"
+                style={{
+                    backgroundImage:
+                        'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
+                    backgroundSize: '32px 32px',
+                }}
+            />
+
+            {portraitUrl ? (
+                <m.img
+                    src={portraitUrl}
+                    alt={driverName}
+                    style={{ y }}
+                    className="relative z-10 h-72 w-72 md:h-96 md:w-96 object-cover object-top drop-shadow-[0_18px_36px_rgba(0,0,0,0.85)]"
+                />
+            ) : (
+                <div className="relative z-10 my-auto flex flex-col items-center gap-3 text-[var(--text-muted)]">
+                    <Trophy size={56} style={{ color: teamColor }} />
+                    <span className="font-oxanium text-[10px] uppercase tracking-[0.26em]">
+                        NO PORTRAIT AVAILABLE
+                    </span>
+                </div>
+            )}
+        </div>
+    );
+}
 
 export function SeasonWrappedExperience({
     data,
@@ -77,161 +96,60 @@ export function SeasonWrappedExperience({
     onClose,
     onStartRating,
 }: SeasonWrappedExperienceProps) {
-    const slides = useMemo<SlideDescriptor[]>(() => {
-        if (!data.hasData) return [];
-
-        const list: SlideDescriptor[] = [
-            { id: 'intro', theme: 'red' },
-            { id: 'numbers', theme: 'cyan' },
-            { id: 'persona', theme: 'custom', accentColor: data.persona.accentColor },
-        ];
-
-        if (data.champion) {
-            list.push({ id: 'champion', theme: 'custom', accentColor: data.champion.teamColor });
-        }
-
-        if (data.podium.length > 0) {
-            list.push({ id: 'podium', theme: 'gold' });
-        }
-
-        if (
-            !data.isQuickRateOnly
-            && (data.raceHighlights.bestRace || data.raceHighlights.mostConsistent || data.tenClub.length > 0)
-        ) {
-            list.push({ id: 'highlights', theme: 'emerald' });
-        }
-
-        if (data.mode === 'personal' && data.communityClash) {
-            list.push({ id: 'community', theme: 'purple' });
-        }
-
-        list.push({
-            id: 'summary',
-            theme: 'custom',
-            accentColor: data.champion?.teamColor ?? '#E10600',
-        });
-
-        return list;
-    }, [data]);
-
-    const [activeIndex, setActiveIndex] = useState(0);
-    const [direction, setDirection] = useState(1);
-    const [isPaused, setIsPaused] = useState(false);
-    const [isHolding, setIsHolding] = useState(false);
-    const [progress, setProgress] = useState(0);
+    const [activeChapter, setActiveChapter] = useState('chapter-intro');
     const [downloading, setDownloading] = useState(false);
-
     const exportCardRef = useRef<HTMLDivElement | null>(null);
-    const touchStartXRef = useRef<number | null>(null);
-    const progressRef = useRef(0);
 
-    // Reset slide index when mode or dataset changes
+    const { scrollYProgress } = useScroll();
+    const scaleX = useSpring(scrollYProgress, {
+        stiffness: 180,
+        damping: 28,
+        restDelta: 0.001,
+    });
+
+    const showHighlights = Boolean(
+        !data.isQuickRateOnly
+        && (data.raceHighlights.bestRace || data.raceHighlights.mostConsistent || data.tenClub.length > 0),
+    );
+    const showCommunity = Boolean(data.mode === 'personal' && data.communityClash);
+
+    const chapters = useMemo<ChapterItem[]>(() => {
+        if (!data.hasData) return [];
+        const list: ChapterItem[] = [
+            { id: 'chapter-intro', code: '01', label: 'LIGHTS OUT' },
+            { id: 'chapter-numbers', code: '02', label: 'TELEMETRY' },
+            { id: 'chapter-persona', code: '03', label: 'VERDICT' },
+        ];
+        if (data.champion) list.push({ id: 'chapter-champion', code: '04', label: 'CHAMPION' });
+        if (data.podium.length > 0) list.push({ id: 'chapter-podium', code: '05', label: 'PODIUM' });
+        if (showHighlights) list.push({ id: 'chapter-highlights', code: '06', label: 'EXTREMES' });
+        if (showCommunity) list.push({ id: 'chapter-community', code: '07', label: 'PADDOCK CLASH' });
+        list.push({ id: 'chapter-summary', code: String(list.length + 1).padStart(2, '0'), label: 'DOSSIER' });
+        return list;
+    }, [data.hasData, data.champion, data.podium.length, showHighlights, showCommunity]);
+
     useEffect(() => {
-        setActiveIndex(0);
-        setDirection(1);
-        setProgress(0);
-        progressRef.current = 0;
-    }, [data.mode, data.season, slides.length]);
+        if (typeof IntersectionObserver === 'undefined' || chapters.length === 0) return;
 
-    const safeIndex = Math.min(activeIndex, Math.max(0, slides.length - 1));
-    const currentSlide = slides[safeIndex];
-    const isLastSlide = safeIndex === slides.length - 1;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                const visible = entries
+                    .filter(e => e.isIntersecting)
+                    .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+                if (visible[0]?.target.id) {
+                    setActiveChapter(visible[0].target.id);
+                }
+            },
+            { threshold: [0.25, 0.5, 0.75] },
+        );
 
-    const goNext = useCallback(() => {
-        if (slides.length === 0) return;
-        setDirection(1);
-        setActiveIndex(prev => {
-            if (prev >= slides.length - 1) return prev;
-            progressRef.current = 0;
-            setProgress(0);
-            return prev + 1;
-        });
-    }, [slides.length]);
-
-    const goPrev = useCallback(() => {
-        if (slides.length === 0) return;
-        setDirection(-1);
-        setActiveIndex(prev => {
-            if (prev <= 0) {
-                progressRef.current = 0;
-                setProgress(0);
-                return 0;
-            }
-            progressRef.current = 0;
-            setProgress(0);
-            return prev - 1;
-        });
-    }, [slides.length]);
-
-    const jumpToSlide = useCallback((idx: number) => {
-        if (idx < 0 || idx >= slides.length) return;
-        setDirection(idx >= safeIndex ? 1 : -1);
-        progressRef.current = 0;
-        setProgress(0);
-        setActiveIndex(idx);
-    }, [safeIndex, slides.length]);
-
-    const handleReplay = useCallback(() => {
-        setDirection(-1);
-        progressRef.current = 0;
-        setProgress(0);
-        setIsPaused(false);
-        setActiveIndex(0);
-    }, []);
-
-    // Auto-advance progress loop (pauses on last slide, manual pause, or pointer hold)
-    useEffect(() => {
-        if (!data.hasData || slides.length === 0 || isPaused || isHolding || isLastSlide) {
-            return;
+        for (const ch of chapters) {
+            const el = document.getElementById(ch.id);
+            if (el) observer.observe(el);
         }
 
-        let rafId = 0;
-        let lastTs: number | null = null;
-
-        const tick = (ts: number) => {
-            if (lastTs === null) lastTs = ts;
-            const delta = ts - lastTs;
-            lastTs = ts;
-
-            const nextProgress = progressRef.current + delta / SLIDE_DURATION_MS;
-            if (nextProgress >= 1) {
-                progressRef.current = 0;
-                setProgress(0);
-                setDirection(1);
-                setActiveIndex(prev => Math.min(slides.length - 1, prev + 1));
-                return;
-            }
-
-            progressRef.current = nextProgress;
-            setProgress(nextProgress);
-            rafId = window.requestAnimationFrame(tick);
-        };
-
-        rafId = window.requestAnimationFrame(tick);
-        return () => window.cancelAnimationFrame(rafId);
-    }, [data.hasData, slides.length, safeIndex, isPaused, isHolding, isLastSlide]);
-
-    // Keyboard shortcuts
-    useEffect(() => {
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                onClose();
-            } else if (event.key === 'ArrowRight' || event.key === ' ') {
-                event.preventDefault();
-                goNext();
-            } else if (event.key === 'ArrowLeft') {
-                event.preventDefault();
-                goPrev();
-            } else if (event.key.toLowerCase() === 'p') {
-                event.preventDefault();
-                setIsPaused(prev => !prev);
-            }
-        };
-
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [goNext, goPrev, onClose]);
+        return () => observer.disconnect();
+    }, [chapters]);
 
     async function handleDownloadPng() {
         if (!exportCardRef.current || downloading) return;
@@ -240,1047 +158,876 @@ export function SeasonWrappedExperience({
             const dataUrl = await toPng(exportCardRef.current, {
                 pixelRatio: 2,
                 cacheBust: true,
-                backgroundColor: '#07080C',
+                backgroundColor: '#08090C',
             });
             const link = document.createElement('a');
             link.download = `f1-${data.season}-wrapped-${data.mode}.png`;
             link.href = dataUrl;
             link.click();
-            toast.success('Wrapped Story card downloaded', {
-                description: 'Ready to share on Instagram Stories, X, or WhatsApp.',
-            });
+            toast.success('Wrapped dossier PNG downloaded');
         } catch {
-            toast.error('Could not generate Wrapped image');
+            toast.error('Failed to export Wrapped PNG');
         } finally {
             setDownloading(false);
         }
     }
 
-    function handleStageClick(event: React.MouseEvent<HTMLDivElement>) {
-        const target = event.target as HTMLElement | null;
-        if (target?.closest('button, a, [data-interactive="true"]')) return;
-
-        const rect = event.currentTarget.getBoundingClientRect();
-        const relX = (event.clientX - rect.left) / rect.width;
-        if (relX < 0.3) {
-            goPrev();
-        } else {
-            goNext();
-        }
+    function scrollToChapter(id: string) {
+        const el = document.getElementById(id);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
-        touchStartXRef.current = event.touches[0]?.clientX ?? null;
-        setIsHolding(true);
+    if (!data.hasData) {
+        return (
+            <div className="mx-auto max-w-3xl py-16 md:py-24">
+                <div className="border border-[var(--border-color)] border-l-4 border-l-[var(--accent-red)] bg-[var(--bg-panel)] p-8 md:p-12">
+                    <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--accent-red)]">
+                        SEASON RECAP // TELEMETRY LOCKED
+                    </div>
+                    <h1 className="mt-3 font-display text-3xl md:text-5xl uppercase tracking-tight text-white leading-none">
+                        NO {data.season} RATINGS YET
+                    </h1>
+                    <p className="mt-4 max-w-lg font-ui text-sm text-[var(--text-secondary)] leading-relaxed">
+                        Rate at least one Grand Prix or submit Quick Ratings for the {data.season} season to generate your personal telemetry story.
+                    </p>
+
+                    <div className="mt-8 flex flex-wrap gap-3">
+                        <button
+                            type="button"
+                            onClick={onStartRating}
+                            className="border border-[var(--accent-red)] bg-[var(--accent-red)] px-6 py-3 font-oxanium text-xs font-bold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#ff1810]"
+                        >
+                            START RATING {data.season}
+                        </button>
+                        {hasCommunityFallback && data.mode === 'personal' && (
+                            <button
+                                type="button"
+                                onClick={() => onChangeMode('community')}
+                                className="inline-flex items-center gap-2 border border-[var(--border-sharp)] bg-[var(--bg-darker)] px-6 py-3 font-oxanium text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent-yellow)] transition-colors hover:border-[var(--accent-yellow)]"
+                            >
+                                <Users size={14} />
+                                VIEW COMMUNITY WRAPPED
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </div>
+        );
     }
 
-    function handleTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
-        setIsHolding(false);
-        const startX = touchStartXRef.current;
-        const endX = event.changedTouches[0]?.clientX ?? null;
-        touchStartXRef.current = null;
-        if (startX === null || endX === null) return;
-        const diff = endX - startX;
-        if (Math.abs(diff) > 45) {
-            if (diff < 0) goNext();
-            else goPrev();
-        }
-    }
-
-    const activeTheme: WrappedTheme = currentSlide?.theme ?? 'red';
-    const activeAccent = currentSlide?.accentColor;
+    let chapterNum = 0;
+    const nextCode = () => String(++chapterNum).padStart(2, '0');
+    const cIntro = nextCode();
+    const cNumbers = nextCode();
+    const cPersona = nextCode();
+    const cChampion = data.champion ? nextCode() : '';
+    const cPodium = data.podium.length > 0 ? nextCode() : '';
+    const cHighlights = showHighlights ? nextCode() : '';
+    const cCommunity = showCommunity ? nextCode() : '';
+    const cSummary = nextCode();
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#050608] select-none"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${data.season} F1 Season Wrapped`}
-        >
-            {/* Desktop ambient blurred backdrop */}
-            <div className="pointer-events-none fixed inset-0 hidden sm:block opacity-45 blur-3xl scale-110">
-                <WrappedBackground theme={activeTheme} accentColor={activeAccent} />
+        <div className="relative">
+            {/* Sticky top red telemetry scroll progress bar */}
+            <div className="fixed top-16 left-0 right-0 z-30 h-[2px] bg-[var(--border-color)]">
+                <m.div
+                    style={{ scaleX, transformOrigin: '0% 50%' }}
+                    className="h-full bg-[var(--accent-red)]"
+                />
             </div>
 
-            {/* Desktop left navigation button */}
-            {data.hasData && safeIndex > 0 && (
-                <button
-                    type="button"
-                    onClick={goPrev}
-                    aria-label="Previous slide"
-                    className="hidden sm:flex mr-5 h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white backdrop-blur-md transition-all hover:scale-105 hover:border-white/40 hover:bg-white/10 z-20"
-                >
-                    <ChevronLeft size={22} />
-                </button>
-            )}
-
-            {/* Main 9:16 Story Stage */}
-            <div
-                onClick={handleStageClick}
-                onMouseDown={() => setIsHolding(true)}
-                onMouseUp={() => setIsHolding(false)}
-                onMouseLeave={() => setIsHolding(false)}
-                onTouchStart={handleTouchStart}
-                onTouchEnd={handleTouchEnd}
-                className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#06070A] sm:h-[min(850px,94dvh)] sm:max-w-[430px] sm:rounded-2xl sm:border sm:border-white/15 sm:shadow-[0_0_90px_rgba(0,0,0,0.85)] z-10"
+            {/* Desktop right-side telemetry chapter rail */}
+            <nav
+                aria-label="Wrapped chapters"
+                className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-1.5 xl:flex"
             >
-                <WrappedBackground theme={activeTheme} accentColor={activeAccent} />
+                {chapters.map(ch => {
+                    const isActive = activeChapter === ch.id;
+                    return (
+                        <button
+                            key={ch.id}
+                            type="button"
+                            onClick={() => scrollToChapter(ch.id)}
+                            className="group flex items-center justify-end gap-2 py-0.5 text-right"
+                        >
+                            <span
+                                className={`font-oxanium text-[9px] uppercase tracking-[0.2em] transition-opacity ${
+                                    isActive
+                                        ? 'text-white opacity-100'
+                                        : 'text-[var(--text-muted)] opacity-0 group-hover:opacity-100'
+                                }`}
+                            >
+                                {ch.label}
+                            </span>
+                            <span
+                                className={`h-4 w-[3px] transition-all ${
+                                    isActive
+                                        ? 'bg-[var(--accent-red)] h-6'
+                                        : 'bg-[var(--border-sharp)] group-hover:bg-white/50'
+                                }`}
+                            />
+                        </button>
+                    );
+                })}
+            </nav>
 
-                {/* Top Progress Bars + Chrome */}
-                <div className="relative z-30 px-3.5 pt-3.5 pb-2">
-                    {data.hasData && slides.length > 0 && (
-                        <div className="mb-3 flex gap-1.5" role="tablist" aria-label="Wrapped slides">
-                            {slides.map((slide, idx) => {
-                                const fillPct = idx < safeIndex
-                                    ? 100
-                                    : idx === safeIndex
-                                        ? (isLastSlide ? 100 : Math.min(100, progress * 100))
-                                        : 0;
-                                return (
-                                    <button
-                                        key={slide.id}
-                                        type="button"
-                                        data-interactive="true"
-                                        onClick={() => jumpToSlide(idx)}
-                                        aria-label={`Go to slide ${idx + 1}`}
-                                        className="h-1 flex-1 overflow-hidden rounded-full bg-white/20 transition-opacity hover:bg-white/30"
+            <div className="mx-auto max-w-5xl divide-y divide-[var(--border-color)]">
+                {/* CHAPTER 01: LIGHTS OUT HERO */}
+                <section
+                    id="chapter-intro"
+                    className="flex min-h-[78vh] flex-col justify-center py-12 md:py-20"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
+                        {/* F1 5-Red-Lights Telemetry Housing */}
+                        <div className="inline-flex items-center gap-3 border border-[var(--border-color)] bg-[var(--bg-darker)] px-4 py-2.5">
+                            {[0, 1, 2, 3, 4].map(light => (
+                                <m.span
+                                    key={light}
+                                    initial={{ backgroundColor: '#1F2229', boxShadow: '0 0 0px transparent' }}
+                                    animate={{
+                                        backgroundColor: ['#1F2229', '#E10600', '#E10600', '#1F2229'],
+                                        boxShadow: [
+                                            '0 0 0px transparent',
+                                            '0 0 14px #E10600',
+                                            '0 0 14px #E10600',
+                                            '0 0 0px transparent',
+                                        ],
+                                    }}
+                                    transition={{
+                                        duration: 2.2,
+                                        delay: light * 0.18,
+                                        times: [0, 0.25, 0.78, 1],
+                                    }}
+                                    className="h-3 w-3 rounded-full"
+                                />
+                            ))}
+                        </div>
+
+                        {hasCommunityFallback && (
+                            <div className="inline-flex border border-[var(--border-color)] bg-[var(--bg-darker)] p-1">
+                                <button
+                                    type="button"
+                                    onClick={() => onChangeMode('personal')}
+                                    className={`px-3 py-1.5 font-oxanium text-[10px] font-bold uppercase tracking-widest transition-colors ${
+                                        data.mode === 'personal'
+                                            ? 'bg-[var(--accent-red)] text-white'
+                                            : 'text-[var(--text-secondary)] hover:text-white'
+                                    }`}
+                                >
+                                    MY WRAPPED
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => onChangeMode('community')}
+                                    className={`px-3 py-1.5 font-oxanium text-[10px] font-bold uppercase tracking-widest transition-colors ${
+                                        data.mode === 'community'
+                                            ? 'bg-[var(--accent-yellow)] text-black'
+                                            : 'text-[var(--text-secondary)] hover:text-white'
+                                    }`}
+                                >
+                                    COMMUNITY
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
+                    <m.div
+                        initial={{ opacity: 0, y: 24 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.7, ease: EASE_TELEMETRY }}
+                        className="border-l-4 border-[var(--accent-red)] pl-5 md:pl-8"
+                    >
+                        <div className="font-oxanium text-[11px] font-bold uppercase tracking-[0.32em] text-[var(--accent-red)]">
+                            CHAPTER {cIntro} // LIGHTS OUT
+                        </div>
+                        <h1 className="mt-3 font-display text-5xl sm:text-7xl md:text-8xl font-black uppercase leading-[0.92] tracking-tight text-white">
+                            {data.season}
+                            <span className="block text-transparent bg-clip-text bg-gradient-to-b from-white to-[#55575E]">
+                                WRAPPED
+                            </span>
+                        </h1>
+                        <p className="mt-6 max-w-xl font-ui text-sm md:text-base text-[var(--text-secondary)] leading-relaxed">
+                            {data.mode === 'community'
+                                ? `The collective grid verdict across ${data.overview.totalRatingsCast.toLocaleString()} community votes. Scroll down to unpack the season.`
+                                : `Every Grand Prix rated, every 10/10 masterclass, and every contrarian call from your ${data.season} telemetry log.`}
+                        </p>
+                    </m.div>
+
+                    <m.button
+                        type="button"
+                        onClick={() => scrollToChapter('chapter-numbers')}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ delay: 0.8 }}
+                        className="mt-14 inline-flex w-fit items-center gap-3 border border-[var(--border-color)] bg-[var(--bg-panel)] px-4 py-2.5 font-oxanium text-[10px] font-bold uppercase tracking-[0.26em] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-red)] hover:text-white"
+                    >
+                        <span>SCROLL TO EXPLORE</span>
+                        <ArrowDown size={13} className="text-[var(--accent-red)]" />
+                    </m.button>
+                </section>
+
+                {/* CHAPTER 02: SEASON TELEMETRY (NUMBERS & DISTRIBUTION) */}
+                <section
+                    id="chapter-numbers"
+                    className="flex min-h-[76vh] flex-col justify-center py-16 md:py-24"
+                >
+                    <m.div
+                        initial={{ opacity: 0, y: 28 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.2 }}
+                        transition={{ duration: 0.65, ease: EASE_TELEMETRY }}
+                    >
+                        <div className="border-l-4 border-[var(--accent-red)] pl-4">
+                            <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--accent-red)]">
+                                CHAPTER {cNumbers} // SEASON TELEMETRY
+                            </div>
+                            <h2 className="mt-1.5 font-display text-3xl md:text-5xl uppercase tracking-tight text-white leading-none">
+                                YOUR YEAR IN NUMBERS
+                            </h2>
+                        </div>
+
+                        <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-px border border-[var(--border-color)] bg-[var(--border-color)]">
+                            <div className="bg-[var(--bg-panel)] p-6">
+                                <div className="font-oxanium text-[10px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                                    {data.isQuickRateOnly ? 'DRIVERS RATED' : 'RACES RATED'}
+                                </div>
+                                <div className="mt-2 font-display text-4xl md:text-5xl text-white">
+                                    <WrappedCounter value={data.isQuickRateOnly ? data.overview.uniqueDriversRated : data.overview.racesRated} />
+                                </div>
+                            </div>
+                            <div className="bg-[var(--bg-panel)] p-6">
+                                <div className="font-oxanium text-[10px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                                    {data.mode === 'community' ? 'TOTAL VOTES' : 'SCORES CAST'}
+                                </div>
+                                <div className="mt-2 font-display text-4xl md:text-5xl text-white">
+                                    <WrappedCounter value={data.overview.totalRatingsCast} />
+                                </div>
+                            </div>
+                            <div className="bg-[var(--bg-panel)] p-6">
+                                <div className="font-oxanium text-[10px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                                    SEASON MEAN
+                                </div>
+                                <div className="mt-2 font-display text-4xl md:text-5xl text-[var(--accent-yellow)]">
+                                    <WrappedCounter value={data.overview.overallAverage} decimals={2} />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Sharp 1-10 Telemetry Score Distribution */}
+                        <div className="mt-6 border border-[var(--border-color)] bg-[var(--bg-panel)] p-5 md:p-7">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] pb-4 mb-6">
+                                <span className="font-oxanium text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--text-secondary)]">
+                                    SCORE DISTRIBUTION (1 – 10)
+                                </span>
+                                <div className="flex items-center gap-4 font-oxanium text-[10px] uppercase tracking-wider">
+                                    <span className="text-[var(--text-muted)]">
+                                        MODE: <strong className="text-white">{data.overview.mostCommonScore}/10</strong>
+                                    </span>
+                                    <span className="text-[var(--text-muted)]">
+                                        PERFECT 10s: <strong className="text-[var(--accent-yellow)]">{data.overview.tenCount}</strong>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-10 gap-2 md:gap-3 h-48 items-end">
+                                {(() => {
+                                    const maxCount = Math.max(1, ...data.overview.distribution.map(d => d.count));
+                                    return data.overview.distribution.map((bin, idx) => {
+                                        const heightPct = bin.count === 0 ? 4 : Math.max(8, Math.round((bin.count / maxCount) * 100));
+                                        const isMode = bin.score === data.overview.mostCommonScore && bin.count > 0;
+                                        return (
+                                            <div key={bin.score} className="flex h-full flex-col items-center justify-end">
+                                                <span className="mb-1.5 font-oxanium text-[9px] tabular-nums text-[var(--text-muted)]">
+                                                    {bin.count > 0 ? bin.count : ''}
+                                                </span>
+                                                <m.div
+                                                    initial={{ scaleY: 0 }}
+                                                    whileInView={{ scaleY: 1 }}
+                                                    viewport={{ once: true, amount: 0.3 }}
+                                                    transition={{
+                                                        delay: idx * 0.045,
+                                                        duration: 0.6,
+                                                        ease: EASE_TELEMETRY,
+                                                    }}
+                                                    style={{
+                                                        height: `${heightPct}%`,
+                                                        transformOrigin: 'bottom',
+                                                        backgroundColor: isMode
+                                                            ? '#E10600'
+                                                            : bin.score === 10
+                                                                ? '#F2D13D'
+                                                                : '#2A2C32',
+                                                    }}
+                                                    className="w-full"
+                                                />
+                                                <span
+                                                    className={`mt-2 font-oxanium text-[11px] tabular-nums ${
+                                                        isMode ? 'font-bold text-[var(--accent-red)]' : 'text-[var(--text-secondary)]'
+                                                    }`}
+                                                >
+                                                    {bin.score}
+                                                </span>
+                                            </div>
+                                        );
+                                    });
+                                })()}
+                            </div>
+                        </div>
+                    </m.div>
+                </section>
+
+                {/* CHAPTER 03: RACE CONTROL VERDICT (JUDGE PERSONA) */}
+                <section
+                    id="chapter-persona"
+                    className="flex min-h-[70vh] flex-col justify-center py-16 md:py-24"
+                >
+                    <m.div
+                        initial={{ opacity: 0, y: 28 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.25 }}
+                        transition={{ duration: 0.7, ease: EASE_TELEMETRY }}
+                        className="border border-[var(--border-color)] bg-[var(--bg-panel)] p-6 md:p-12"
+                        style={{ borderLeft: `4px solid ${data.persona.accentColor}` }}
+                    >
+                        <div
+                            className="font-oxanium text-[10px] font-bold uppercase tracking-[0.3em]"
+                            style={{ color: data.persona.accentColor }}
+                        >
+                            CHAPTER {cPersona} // RACE CONTROL VERDICT
+                        </div>
+                        <h2 className="mt-3 font-display text-3xl sm:text-5xl md:text-6xl font-black uppercase leading-none tracking-tight text-white">
+                            {data.persona.title}
+                        </h2>
+                        <div className="mt-2 font-oxanium text-xs uppercase tracking-[0.22em] text-[var(--text-secondary)]">
+                            {data.persona.subtitle}
+                        </div>
+                        <p className="mt-6 max-w-2xl font-ui text-sm md:text-base text-[var(--text-secondary)] leading-relaxed">
+                            {data.persona.description}
+                        </p>
+
+                        <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-px border border-[var(--border-color)] bg-[var(--border-color)]">
+                            {data.persona.traits.map((trait, idx) => (
+                                <m.div
+                                    key={trait}
+                                    initial={{ opacity: 0, y: 12 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    viewport={{ once: true, amount: 0.3 }}
+                                    transition={{ delay: 0.15 + idx * 0.08, duration: 0.5 }}
+                                    className="bg-[var(--bg-darker)] px-4 py-3 font-oxanium text-xs font-bold uppercase tracking-[0.18em] text-white"
+                                >
+                                    {trait}
+                                </m.div>
+                            ))}
+                        </div>
+                    </m.div>
+                </section>
+
+                {/* CHAPTER 04: DRIVER OF THE YEAR (CHAMPION) */}
+                {data.champion && (
+                    <section
+                        id="chapter-champion"
+                        className="flex min-h-[80vh] flex-col justify-center py-16 md:py-24"
+                    >
+                        <m.div
+                            initial={{ opacity: 0, y: 28 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true, amount: 0.2 }}
+                            transition={{ duration: 0.7, ease: EASE_TELEMETRY }}
+                            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+                        >
+                            <div
+                                className="lg:col-span-7 flex flex-col justify-between border border-[var(--border-color)] bg-[var(--bg-panel)] p-6 md:p-10"
+                                style={{ borderLeft: `4px solid ${data.champion.teamColor}` }}
+                            >
+                                <div>
+                                    <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--accent-yellow)]">
+                                        CHAPTER {cChampion} // DRIVER OF THE YEAR
+                                    </div>
+                                    <h2 className="mt-3 font-display text-4xl md:text-6xl font-black uppercase leading-[0.95] tracking-tight text-white">
+                                        {data.champion.driverName}
+                                    </h2>
+                                    <div
+                                        className="mt-2 font-oxanium text-xs font-bold uppercase tracking-[0.22em]"
+                                        style={{ color: data.champion.teamColor }}
                                     >
-                                        <div
-                                            className="h-full rounded-full bg-white"
-                                            style={{ width: `${fillPct}%` }}
-                                        />
-                                    </button>
+                                        {data.champion.constructorName}
+                                    </div>
+                                </div>
+
+                                <div className="my-8 border-y border-[var(--border-color)] py-6 flex items-baseline gap-3">
+                                    <WrappedCounter
+                                        value={data.champion.averageRating}
+                                        decimals={2}
+                                        className="font-display text-6xl md:text-7xl font-black text-[var(--accent-yellow)] leading-none"
+                                    />
+                                    <span className="font-oxanium text-xs uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                                        / 10 SEASON AVG
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-3 gap-px border border-[var(--border-color)] bg-[var(--border-color)]">
+                                    <div className="bg-[var(--bg-darker)] p-4">
+                                        <div className="font-oxanium text-[9px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                                            RACES
+                                        </div>
+                                        <div className="mt-1 font-display text-2xl text-white tabular-nums">
+                                            {data.champion.totalRaces}
+                                        </div>
+                                    </div>
+                                    <div className="bg-[var(--bg-darker)] p-4">
+                                        <div className="font-oxanium text-[9px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                                            PEAK SCORE
+                                        </div>
+                                        <div className="mt-1 font-display text-2xl text-[#00FF88] tabular-nums">
+                                            {data.champion.bestScore}
+                                        </div>
+                                    </div>
+                                    <div className="bg-[var(--bg-darker)] p-4">
+                                        <div className="font-oxanium text-[9px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                                            PERFECT 10s
+                                        </div>
+                                        <div className="mt-1 font-display text-2xl text-[var(--accent-yellow)] tabular-nums">
+                                            {data.champion.tenCount}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="lg:col-span-5">
+                                <ChampionPortraitStage
+                                    portraitUrl={data.champion.portraitUrl}
+                                    driverName={data.champion.driverName}
+                                    teamColor={data.champion.teamColor}
+                                />
+                            </div>
+                        </m.div>
+                    </section>
+                )}
+
+                {/* CHAPTER 05: CHAMPIONSHIP PODIUM & CONSTRUCTOR */}
+                {data.podium.length > 0 && (
+                    <section
+                        id="chapter-podium"
+                        className="flex min-h-[78vh] flex-col justify-center py-16 md:py-24"
+                    >
+                        <div className="border-l-4 border-[var(--accent-yellow)] pl-4 mb-10">
+                            <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--accent-yellow)]">
+                                CHAPTER {cPodium} // CHAMPIONSHIP PODIUM
+                            </div>
+                            <h2 className="mt-1.5 font-display text-3xl md:text-5xl uppercase tracking-tight text-white leading-none">
+                                YOUR TOP 3 ON THE GRID
+                            </h2>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                            {[1, 0, 2].map((podiumIdx, colIdx) => {
+                                const driver = data.podium[podiumIdx];
+                                if (!driver) return null;
+                                const isFirst = podiumIdx === 0;
+                                const isSecond = podiumIdx === 1;
+                                const medalColor = isFirst ? '#F2D13D' : isSecond ? '#D1D5DB' : '#CD7F32';
+                                const minHeightClass = isFirst ? 'md:min-h-[340px]' : isSecond ? 'md:min-h-[280px]' : 'md:min-h-[240px]';
+
+                                return (
+                                    <m.div
+                                        key={driver.driverId}
+                                        initial={{ opacity: 0, y: 36 }}
+                                        whileInView={{ opacity: 1, y: 0 }}
+                                        viewport={{ once: true, amount: 0.25 }}
+                                        transition={{ delay: colIdx * 0.12, duration: 0.65, ease: EASE_TELEMETRY }}
+                                        className={`flex flex-col justify-between border border-[var(--border-color)] bg-[var(--bg-panel)] p-5 ${minHeightClass}`}
+                                        style={{ borderTop: `4px solid ${driver.teamColor}` }}
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <span
+                                                className="font-display text-3xl font-black leading-none"
+                                                style={{ color: medalColor }}
+                                            >
+                                                P{podiumIdx + 1}
+                                            </span>
+                                            <span
+                                                className="font-display text-2xl font-black tabular-nums leading-none"
+                                                style={{ color: medalColor }}
+                                            >
+                                                {driver.averageRating.toFixed(2)}
+                                            </span>
+                                        </div>
+
+                                        {driver.portraitUrl && (
+                                            <div className="my-4 flex justify-center">
+                                                <img
+                                                    src={driver.portraitUrl}
+                                                    alt={driver.driverName}
+                                                    className={`${isFirst ? 'h-32 w-32' : 'h-24 w-24'} object-cover object-top`}
+                                                />
+                                            </div>
+                                        )}
+
+                                        <div className="border-t border-[var(--border-color)] pt-3">
+                                            <div className="font-display text-lg uppercase text-white truncate">
+                                                {driver.driverName}
+                                            </div>
+                                            <div className="font-oxanium text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)] truncate">
+                                                {driver.constructorName} · {driver.totalRaces}R
+                                            </div>
+                                        </div>
+                                    </m.div>
                                 );
                             })}
                         </div>
-                    )}
 
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 font-oxanium text-[10px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur-md">
-                                <Sparkles size={11} className="text-[#F2D13D]" />
-                                {data.season} WRAPPED
-                            </span>
-                            {data.mode === 'community' && (
-                                <span className="rounded-full border border-[#F2D13D]/40 bg-[#F2D13D]/15 px-2 py-0.5 font-oxanium text-[9px] font-bold uppercase tracking-wider text-[#F2D13D]">
-                                    COMMUNITY
-                                </span>
-                            )}
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                            {data.hasData && !isLastSlide && (
-                                <button
-                                    type="button"
-                                    data-interactive="true"
-                                    onClick={() => setIsPaused(prev => !prev)}
-                                    aria-label={isPaused ? 'Resume story' : 'Pause story'}
-                                    className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white backdrop-blur-md transition-colors hover:border-white/40 hover:bg-white/10"
-                                >
-                                    {isPaused ? <Play size={14} /> : <Pause size={14} />}
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                data-interactive="true"
-                                onClick={onClose}
-                                aria-label="Close Season Wrapped"
-                                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white backdrop-blur-md transition-colors hover:border-[#E10600] hover:bg-[#E10600]/20"
+                        {data.favoriteTeam && (
+                            <m.div
+                                initial={{ opacity: 0, y: 20 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true, amount: 0.3 }}
+                                transition={{ duration: 0.6, ease: EASE_TELEMETRY }}
+                                className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[var(--border-color)] bg-[var(--bg-panel)] p-5 md:p-6"
+                                style={{ borderLeft: `4px solid ${data.favoriteTeam.teamColor}` }}
                             >
-                                <X size={16} />
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Slide Content Area */}
-                <div className="relative z-20 flex-1 overflow-y-auto px-5 pb-6 pt-2 flex flex-col justify-center">
-                    {!data.hasData ? (
-                        <div className="flex flex-col items-center text-center px-2">
-                            <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#E10600]/40 bg-[#E10600]/15 text-[#E10600]">
-                                <Sparkles size={30} />
-                            </div>
-                            <h2 className="font-display text-2xl text-white uppercase tracking-tight">
-                                NO {data.season} RATINGS YET
-                            </h2>
-                            <p className="mt-3 font-ui text-xs text-white/65 leading-relaxed max-w-xs">
-                                Rate at least one race or use Quick Rate to unlock your personalized {data.season} F1 Season Wrapped story.
-                            </p>
-                            <div className="mt-7 flex w-full flex-col gap-2.5">
-                                <button
-                                    type="button"
-                                    data-interactive="true"
-                                    onClick={onStartRating}
-                                    className="w-full rounded-xl bg-[#E10600] px-4 py-3 font-ui text-xs font-bold uppercase tracking-widest text-white transition-transform hover:scale-[1.02] active:scale-[0.98]"
-                                >
-                                    Start Rating {data.season}
-                                </button>
-                                {hasCommunityFallback && data.mode === 'personal' && (
-                                    <button
-                                        type="button"
-                                        data-interactive="true"
-                                        onClick={() => onChangeMode('community')}
-                                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#F2D13D]/40 bg-[#F2D13D]/10 px-4 py-3 font-ui text-xs font-bold uppercase tracking-widest text-[#F2D13D] transition-colors hover:bg-[#F2D13D]/20"
+                                <div>
+                                    <div className="font-oxanium text-[10px] uppercase tracking-[0.26em] text-[var(--text-muted)]">
+                                        TOP-RATED CONSTRUCTOR
+                                    </div>
+                                    <div className="mt-1 font-display text-2xl uppercase text-white">
+                                        {data.favoriteTeam.constructorName}
+                                    </div>
+                                    <div className="font-oxanium text-xs text-[var(--text-secondary)]">
+                                        Led by {data.favoriteTeam.topDriverName}
+                                    </div>
+                                </div>
+                                <div className="sm:text-right">
+                                    <div
+                                        className="font-display text-4xl font-black tabular-nums leading-none"
+                                        style={{ color: data.favoriteTeam.teamColor }}
                                     >
-                                        <Users size={15} />
-                                        Watch Community Wrapped
-                                    </button>
+                                        {data.favoriteTeam.averageRating.toFixed(2)}
+                                    </div>
+                                    <div className="mt-1 font-oxanium text-[9px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                                        CONSTRUCTOR AVG
+                                    </div>
+                                </div>
+                            </m.div>
+                        )}
+                    </section>
+                )}
+
+                {/* CHAPTER 06: PEAKS & CHAOS */}
+                {showHighlights && (
+                    <section
+                        id="chapter-highlights"
+                        className="flex min-h-[76vh] flex-col justify-center py-16 md:py-24"
+                    >
+                        <div className="border-l-4 border-[var(--accent-red)] pl-4 mb-10">
+                            <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--accent-red)]">
+                                CHAPTER {cHighlights} // SEASON EXTREMES
+                            </div>
+                            <h2 className="mt-1.5 font-display text-3xl md:text-5xl uppercase tracking-tight text-white leading-none">
+                                PEAKS &amp; CHAOS
+                            </h2>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-px border border-[var(--border-color)] bg-[var(--border-color)]">
+                            {data.raceHighlights.bestRace && (
+                                <m.div
+                                    initial={{ opacity: 0, y: 20 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    viewport={{ once: true, amount: 0.25 }}
+                                    transition={{ duration: 0.6, ease: EASE_TELEMETRY }}
+                                    className="bg-[var(--bg-panel)] p-6 border-l-4 border-l-[#00FF88]"
+                                >
+                                    <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.24em] text-[#00FF88]">
+                                        HIGHEST RATED GRAND PRIX
+                                    </div>
+                                    <div className="mt-3 flex items-center justify-between gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <CountryFlag country={data.raceHighlights.bestRace.countryCode} size="md" />
+                                            <div className="font-display text-2xl uppercase text-white truncate">
+                                                {data.raceHighlights.bestRace.shortName} GP
+                                            </div>
+                                        </div>
+                                        <span className="font-display text-3xl font-black text-[#00FF88] tabular-nums">
+                                            {data.raceHighlights.bestRace.averageRating.toFixed(2)}
+                                        </span>
+                                    </div>
+                                    <div className="mt-3 font-oxanium text-xs text-[var(--text-secondary)]">
+                                        Standout: <span className="text-white">{data.raceHighlights.bestRace.standOutDriverName}</span> ({data.raceHighlights.bestRace.standOutScore}/10)
+                                    </div>
+                                </m.div>
+                            )}
+
+                            {data.raceHighlights.toughestRace && (
+                                <m.div
+                                    initial={{ opacity: 0, y: 20 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    viewport={{ once: true, amount: 0.25 }}
+                                    transition={{ delay: 0.1, duration: 0.6, ease: EASE_TELEMETRY }}
+                                    className="bg-[var(--bg-panel)] p-6 border-l-4 border-l-[var(--accent-red)]"
+                                >
+                                    <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--accent-red)]">
+                                        TOUGHEST GRAND PRIX
+                                    </div>
+                                    <div className="mt-3 flex items-center justify-between gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <CountryFlag country={data.raceHighlights.toughestRace.countryCode} size="md" />
+                                            <div className="font-display text-2xl uppercase text-white truncate">
+                                                {data.raceHighlights.toughestRace.shortName} GP
+                                            </div>
+                                        </div>
+                                        <span className="font-display text-3xl font-black text-[var(--accent-red)] tabular-nums">
+                                            {data.raceHighlights.toughestRace.averageRating.toFixed(2)}
+                                        </span>
+                                    </div>
+                                    <div className="mt-3 font-oxanium text-xs text-[var(--text-secondary)]">
+                                        Lowest average grid score of your season
+                                    </div>
+                                </m.div>
+                            )}
+
+                            {data.raceHighlights.mostConsistent && (
+                                <div
+                                    className="bg-[var(--bg-panel)] p-6"
+                                    style={{ borderLeft: `4px solid ${data.raceHighlights.mostConsistent.teamColor}` }}
+                                >
+                                    <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--text-muted)]">
+                                        MR. CONSISTENT
+                                    </div>
+                                    <div className="mt-2 font-display text-2xl uppercase text-white">
+                                        {data.raceHighlights.mostConsistent.driverName}
+                                    </div>
+                                    <div className="mt-1 font-oxanium text-xs text-[var(--text-secondary)] tabular-nums">
+                                        ±{data.raceHighlights.mostConsistent.stdDev.toFixed(2)} rating variance across {data.raceHighlights.mostConsistent.totalRaces} races
+                                    </div>
+                                </div>
+                            )}
+
+                            {data.raceHighlights.biggestRollercoaster && (
+                                <div
+                                    className="bg-[var(--bg-panel)] p-6"
+                                    style={{ borderLeft: `4px solid ${data.raceHighlights.biggestRollercoaster.teamColor}` }}
+                                >
+                                    <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--accent-orange)]">
+                                        BIGGEST ROLLERCOASTER
+                                    </div>
+                                    <div className="mt-2 font-display text-2xl uppercase text-white">
+                                        {data.raceHighlights.biggestRollercoaster.driverName}
+                                    </div>
+                                    <div className="mt-1 font-oxanium text-xs text-[var(--text-secondary)] tabular-nums">
+                                        Swung from {data.raceHighlights.biggestRollercoaster.worstScore}/10 to {data.raceHighlights.biggestRollercoaster.bestScore}/10
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {data.tenClub.length > 0 && (
+                            <div className="mt-6 border border-[var(--border-color)] bg-[var(--bg-panel)] p-5">
+                                <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--accent-yellow)] mb-3">
+                                    THE 10/10 CLUB
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--border-color)] border border-[var(--border-color)]">
+                                    {data.tenClub.map(entry => (
+                                        <div
+                                            key={entry.driverId}
+                                            className="flex items-center justify-between gap-2 bg-[var(--bg-darker)] px-3.5 py-2.5"
+                                            style={{ borderLeft: `3px solid ${entry.teamColor}` }}
+                                        >
+                                            <span className="font-ui text-xs font-bold uppercase text-white truncate">
+                                                {entry.driverName.split(' ').slice(-1)[0]}
+                                            </span>
+                                            <span className="font-display text-sm font-black text-[var(--accent-yellow)] tabular-nums">
+                                                ×{entry.count}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </section>
+                )}
+
+                {/* CHAPTER 07: YOU VS THE PADDOCK (COMMUNITY CLASH) */}
+                {showCommunity && data.communityClash && (
+                    <section
+                        id="chapter-community"
+                        className="flex min-h-[76vh] flex-col justify-center py-16 md:py-24"
+                    >
+                        <div className="border-l-4 border-[var(--accent-yellow)] pl-4 mb-10">
+                            <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--accent-yellow)]">
+                                CHAPTER {cCommunity} // YOU VS THE PADDOCK
+                            </div>
+                            <h2 className="mt-1.5 font-display text-3xl md:text-5xl uppercase tracking-tight text-white leading-none">
+                                COMMUNITY CLASH
+                            </h2>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                            <div className="lg:col-span-5 flex flex-col items-center justify-center border border-[var(--border-color)] bg-[var(--bg-panel)] p-8">
+                                <div className="relative flex h-44 w-44 items-center justify-center">
+                                    <svg className="h-full w-full -rotate-90" viewBox="0 0 120 120">
+                                        <circle
+                                            cx="60"
+                                            cy="60"
+                                            r="50"
+                                            fill="none"
+                                            stroke="#15171C"
+                                            strokeWidth="8"
+                                        />
+                                        <m.circle
+                                            cx="60"
+                                            cy="60"
+                                            r="50"
+                                            fill="none"
+                                            stroke="#F2D13D"
+                                            strokeWidth="8"
+                                            strokeDasharray={2 * Math.PI * 50}
+                                            initial={{ strokeDashoffset: 2 * Math.PI * 50 }}
+                                            whileInView={{
+                                                strokeDashoffset:
+                                                    2 * Math.PI * 50 * (1 - data.communityClash.alignmentScore / 100),
+                                            }}
+                                            viewport={{ once: true, amount: 0.4 }}
+                                            transition={{ duration: 1.2, ease: EASE_TELEMETRY }}
+                                        />
+                                    </svg>
+                                    <div className="absolute text-center">
+                                        <WrappedCounter
+                                            value={data.communityClash.alignmentScore}
+                                            suffix="%"
+                                            className="font-display text-4xl font-black text-white"
+                                        />
+                                        <div className="font-oxanium text-[9px] uppercase tracking-[0.22em] text-[var(--text-muted)]">
+                                            CONSENSUS
+                                        </div>
+                                    </div>
+                                </div>
+                                <p className="mt-4 text-center font-oxanium text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+                                    Matched across {data.communityClash.totalMatchedDrivers} drivers
+                                </p>
+                            </div>
+
+                            <div className="lg:col-span-7 flex flex-col gap-4 justify-center">
+                                {data.communityClash.biggestStan && (
+                                    <m.div
+                                        initial={{ opacity: 0, x: -20 }}
+                                        whileInView={{ opacity: 1, x: 0 }}
+                                        viewport={{ once: true, amount: 0.3 }}
+                                        transition={{ duration: 0.6, ease: EASE_TELEMETRY }}
+                                        className="border border-[var(--border-color)] border-l-4 border-l-[#00FF88] bg-[var(--bg-panel)] p-6"
+                                    >
+                                        <div className="flex items-center justify-between gap-4">
+                                            <div>
+                                                <div className="inline-flex items-center gap-1.5 font-oxanium text-[10px] font-bold uppercase tracking-[0.24em] text-[#00FF88]">
+                                                    <TrendingUp size={13} />
+                                                    BIGGEST STAN
+                                                </div>
+                                                <div className="mt-1 font-display text-2xl uppercase text-white">
+                                                    {data.communityClash.biggestStan.driverName}
+                                                </div>
+                                                <div className="mt-1 font-oxanium text-xs text-[var(--text-secondary)] tabular-nums">
+                                                    You {data.communityClash.biggestStan.userAverage.toFixed(2)} vs Paddock {data.communityClash.biggestStan.communityAverage.toFixed(2)}
+                                                </div>
+                                            </div>
+                                            <div className="font-display text-3xl font-black text-[#00FF88] tabular-nums">
+                                                +{data.communityClash.biggestStan.delta.toFixed(2)}
+                                            </div>
+                                        </div>
+                                    </m.div>
+                                )}
+
+                                {data.communityClash.harshestTake && (
+                                    <m.div
+                                        initial={{ opacity: 0, x: 20 }}
+                                        whileInView={{ opacity: 1, x: 0 }}
+                                        viewport={{ once: true, amount: 0.3 }}
+                                        transition={{ delay: 0.1, duration: 0.6, ease: EASE_TELEMETRY }}
+                                        className="border border-[var(--border-color)] border-l-4 border-l-[var(--accent-red)] bg-[var(--bg-panel)] p-6"
+                                    >
+                                        <div className="flex items-center justify-between gap-4">
+                                            <div>
+                                                <div className="inline-flex items-center gap-1.5 font-oxanium text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--accent-red)]">
+                                                    <TrendingDown size={13} />
+                                                    HARSHEST CRITIC
+                                                </div>
+                                                <div className="mt-1 font-display text-2xl uppercase text-white">
+                                                    {data.communityClash.harshestTake.driverName}
+                                                </div>
+                                                <div className="mt-1 font-oxanium text-xs text-[var(--text-secondary)] tabular-nums">
+                                                    You {data.communityClash.harshestTake.userAverage.toFixed(2)} vs Paddock {data.communityClash.harshestTake.communityAverage.toFixed(2)}
+                                                </div>
+                                            </div>
+                                            <div className="font-display text-3xl font-black text-[var(--accent-red)] tabular-nums">
+                                                {data.communityClash.harshestTake.delta.toFixed(2)}
+                                            </div>
+                                        </div>
+                                    </m.div>
                                 )}
                             </div>
                         </div>
-                    ) : (
-                        <AnimatePresence mode="wait" custom={direction}>
-                            {currentSlide?.id === 'intro' && (
-                                <m.div
-                                    key="slide-intro"
-                                    custom={direction}
-                                    variants={SLIDE_VARIANTS}
-                                    initial="enter"
-                                    animate="center"
-                                    exit="exit"
-                                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                                    className="flex flex-col items-center text-center"
-                                >
-                                    {/* F1 5-Red-Lights Start Sequence */}
-                                    <div className="mb-8 flex items-center gap-2.5 rounded-full border border-white/10 bg-black/50 px-4 py-2.5 backdrop-blur-md">
-                                        {[0, 1, 2, 3, 4].map(light => (
-                                            <m.span
-                                                key={light}
-                                                initial={{ backgroundColor: '#27272A', boxShadow: '0 0 0px transparent' }}
-                                                animate={{
-                                                    backgroundColor: ['#27272A', '#E10600', '#E10600', '#27272A'],
-                                                    boxShadow: [
-                                                        '0 0 0px transparent',
-                                                        '0 0 16px #E10600',
-                                                        '0 0 16px #E10600',
-                                                        '0 0 0px transparent',
-                                                    ],
-                                                }}
-                                                transition={{
-                                                    duration: 2.2,
-                                                    delay: light * 0.18,
-                                                    times: [0, 0.25, 0.78, 1],
-                                                }}
-                                                className="h-3.5 w-3.5 rounded-full"
-                                            />
-                                        ))}
-                                    </div>
+                    </section>
+                )}
 
-                                    <m.p
-                                        initial={{ opacity: 0, y: 12 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{ delay: 0.35 }}
-                                        className="font-oxanium text-xs font-bold uppercase tracking-[0.35em] text-[#E10600]"
-                                    >
-                                        LIGHTS OUT AND AWAY WE GO
-                                    </m.p>
+                {/* CHAPTER 08: FINAL DOSSIER & PNG EXPORT */}
+                <section
+                    id="chapter-summary"
+                    className="flex min-h-[80vh] flex-col justify-center py-16 md:py-24"
+                >
+                    <div className="border-l-4 border-[var(--accent-red)] pl-4 mb-10">
+                        <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--accent-red)]">
+                            CHAPTER {cSummary} // SEASON DOSSIER
+                        </div>
+                        <h2 className="mt-1.5 font-display text-3xl md:text-5xl uppercase tracking-tight text-white leading-none">
+                            SHARE YOUR {data.season} WRAPPED
+                        </h2>
+                    </div>
 
-                                    <m.h1
-                                        initial={{ opacity: 0, scale: 0.85, y: 18 }}
-                                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                                        transition={{ delay: 0.55, type: 'spring', stiffness: 180, damping: 18 }}
-                                        className="mt-4 font-display text-6xl font-black leading-none tracking-tight text-white"
-                                    >
-                                        {data.season}
-                                    </m.h1>
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        <div className="lg:col-span-7">
+                            <WrappedSummaryCard data={data} compact />
+                        </div>
 
-                                    <m.div
-                                        initial={{ opacity: 0, y: 16 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{ delay: 0.75 }}
-                                        className="mt-2 bg-gradient-to-r from-white via-[#F2D13D] to-[#E10600] bg-clip-text font-display text-3xl font-black uppercase tracking-tight text-transparent"
-                                    >
-                                        SEASON WRAPPED
-                                    </m.div>
+                        <div className="lg:col-span-5 flex flex-col gap-3 border border-[var(--border-color)] bg-[var(--bg-panel)] p-6">
+                            <div className="font-oxanium text-[10px] uppercase tracking-[0.24em] text-[var(--text-muted)]">
+                                EXPORT &amp; NAVIGATION
+                            </div>
+                            <p className="font-ui text-xs text-[var(--text-secondary)] leading-relaxed mb-2">
+                                Download a high-resolution PNG of your {data.season} telemetry dossier to share with friends.
+                            </p>
 
-                                    <m.p
-                                        initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1 }}
-                                        transition={{ delay: 1.0 }}
-                                        className="mt-5 max-w-[280px] font-ui text-xs text-white/70 leading-relaxed"
-                                    >
-                                        {data.mode === 'community'
-                                            ? `The collective paddock verdict across ${data.overview.totalRatingsCast.toLocaleString()} community votes.`
-                                            : `Every overtake, heartbreak, and 10/10 masterclass from your ${data.season} telemetry.`}
-                                    </m.p>
+                            <button
+                                type="button"
+                                disabled={downloading}
+                                onClick={() => void handleDownloadPng()}
+                                className="flex w-full items-center justify-center gap-2 border border-[var(--accent-red)] bg-[var(--accent-red)] px-5 py-3.5 font-oxanium text-xs font-bold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#ff1810] disabled:opacity-60"
+                            >
+                                <Download size={15} />
+                                {downloading ? 'GENERATING PNG...' : 'DOWNLOAD PNG CARD'}
+                            </button>
 
-                                    <m.div
-                                        initial={{ opacity: 0 }}
-                                        animate={{ opacity: [0.35, 0.9, 0.35] }}
-                                        transition={{ delay: 1.3, duration: 2, repeat: Infinity }}
-                                        className="mt-10 font-oxanium text-[10px] uppercase tracking-[0.26em] text-white/50"
-                                    >
-                                        TAP RIGHT TO CONTINUE →
-                                    </m.div>
-                                </m.div>
-                            )}
+                            <button
+                                type="button"
+                                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                                className="flex w-full items-center justify-center gap-2 border border-[var(--border-color)] bg-[var(--bg-darker)] px-5 py-3 font-oxanium text-xs font-bold uppercase tracking-[0.2em] text-[var(--text-secondary)] transition-colors hover:border-white hover:text-white"
+                            >
+                                <ArrowUp size={14} />
+                                BACK TO TOP
+                            </button>
 
-                            {currentSlide?.id === 'numbers' && (
-                                <m.div
-                                    key="slide-numbers"
-                                    custom={direction}
-                                    variants={SLIDE_VARIANTS}
-                                    initial="enter"
-                                    animate="center"
-                                    exit="exit"
-                                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                                    className="flex flex-col"
-                                >
-                                    <p className="font-oxanium text-[10px] font-bold uppercase tracking-[0.3em] text-[#00D2BE]">
-                                        SEASON TELEMETRY
-                                    </p>
-                                    <h2 className="mt-1.5 font-display text-2xl uppercase leading-tight text-white">
-                                        YOUR YEAR IN NUMBERS
-                                    </h2>
-
-                                    <div className="mt-5 grid grid-cols-3 gap-2">
-                                        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 backdrop-blur-sm">
-                                            <div className="font-display text-2xl font-black text-white">
-                                                <WrappedCounter value={data.isQuickRateOnly ? data.overview.uniqueDriversRated : data.overview.racesRated} />
-                                            </div>
-                                            <div className="mt-1 font-oxanium text-[9px] uppercase tracking-wider text-white/55">
-                                                {data.isQuickRateOnly ? 'DRIVERS' : 'RACES RATED'}
-                                            </div>
-                                        </div>
-
-                                        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 backdrop-blur-sm">
-                                            <div className="font-display text-2xl font-black text-[#00D2BE]">
-                                                <WrappedCounter value={data.overview.totalRatingsCast} />
-                                            </div>
-                                            <div className="mt-1 font-oxanium text-[9px] uppercase tracking-wider text-white/55">
-                                                {data.mode === 'community' ? 'TOTAL VOTES' : 'SCORES CAST'}
-                                            </div>
-                                        </div>
-
-                                        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 backdrop-blur-sm">
-                                            <div className="font-display text-2xl font-black text-[#F2D13D]">
-                                                <WrappedCounter value={data.overview.overallAverage} decimals={2} />
-                                            </div>
-                                            <div className="mt-1 font-oxanium text-[9px] uppercase tracking-wider text-white/55">
-                                                MEAN SCORE
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Animated 1-10 Rating Equalizer */}
-                                    <div className="mt-6 rounded-2xl border border-white/10 bg-black/40 p-4 backdrop-blur-md">
-                                        <div className="mb-3 flex items-center justify-between">
-                                            <span className="font-oxanium text-[10px] uppercase tracking-[0.2em] text-white/60">
-                                                SCORE DISTRIBUTION
-                                            </span>
-                                            <span className="rounded-full bg-[#00D2BE]/15 px-2 py-0.5 font-oxanium text-[10px] font-bold text-[#00D2BE]">
-                                                FAVORITE: {data.overview.mostCommonScore}/10
-                                            </span>
-                                        </div>
-
-                                        <div className="flex h-36 items-end gap-1.5 pt-4">
-                                            {(() => {
-                                                const maxCount = Math.max(1, ...data.overview.distribution.map(d => d.count));
-                                                return data.overview.distribution.map((bin, idx) => {
-                                                    const heightPct = Math.max(6, Math.round((bin.count / maxCount) * 100));
-                                                    const isMode = bin.score === data.overview.mostCommonScore && bin.count > 0;
-                                                    return (
-                                                        <div key={bin.score} className="flex flex-1 flex-col items-center h-full justify-end">
-                                                            <m.div
-                                                                initial={{ height: '0%' }}
-                                                                animate={{ height: `${heightPct}%` }}
-                                                                transition={{
-                                                                    delay: 0.25 + idx * 0.05,
-                                                                    type: 'spring',
-                                                                    stiffness: 160,
-                                                                    damping: 18,
-                                                                }}
-                                                                className="w-full rounded-t-md"
-                                                                style={{
-                                                                    background: isMode
-                                                                        ? 'linear-gradient(180deg, #00FF88 0%, #00D2BE 100%)'
-                                                                        : bin.score === 10
-                                                                            ? 'linear-gradient(180deg, #F2D13D 0%, #FF6B00 100%)'
-                                                                            : 'rgba(255,255,255,0.22)',
-                                                                    boxShadow: isMode ? '0 0 18px rgba(0,210,190,0.45)' : 'none',
-                                                                }}
-                                                            />
-                                                            <span
-                                                                className={`mt-1.5 font-oxanium text-[10px] tabular-nums ${
-                                                                    isMode ? 'font-bold text-[#00FF88]' : 'text-white/50'
-                                                                }`}
-                                                            >
-                                                                {bin.score}
-                                                            </span>
-                                                        </div>
-                                                    );
-                                                });
-                                            })()}
-                                        </div>
-                                    </div>
-
-                                    <div className="mt-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
-                                        <span className="font-ui text-xs text-white/70">Perfect 10s awarded</span>
-                                        <span className="font-display text-lg font-black text-[#F2D13D] tabular-nums">
-                                            {data.overview.tenCount}
-                                        </span>
-                                    </div>
-                                </m.div>
-                            )}
-
-                            {currentSlide?.id === 'persona' && (
-                                <m.div
-                                    key="slide-persona"
-                                    custom={direction}
-                                    variants={SLIDE_VARIANTS}
-                                    initial="enter"
-                                    animate="center"
-                                    exit="exit"
-                                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                                    className="flex flex-col items-center text-center"
-                                >
-                                    <p
-                                        className="font-oxanium text-[10px] font-bold uppercase tracking-[0.32em]"
-                                        style={{ color: data.persona.accentColor }}
-                                    >
-                                        YOUR JUDGE ARCHETYPE
-                                    </p>
-
-                                    <m.div
-                                        initial={{ scale: 0.5, rotate: -15, opacity: 0 }}
-                                        animate={{ scale: 1, rotate: 0, opacity: 1 }}
-                                        transition={{ delay: 0.2, type: 'spring', stiffness: 190, damping: 16 }}
-                                        className="my-6 flex h-24 w-24 items-center justify-center rounded-3xl border-2"
-                                        style={{
-                                            borderColor: `${data.persona.accentColor}88`,
-                                            backgroundColor: `${data.persona.accentColor}20`,
-                                            boxShadow: `0 0 50px ${data.persona.accentColor}44`,
-                                            color: data.persona.accentColor,
-                                        }}
-                                    >
-                                        {data.persona.id === 'chaos' ? (
-                                            <Flame size={44} />
-                                        ) : data.persona.id === 'ruthless' ? (
-                                            <Gauge size={44} />
-                                        ) : data.persona.id === 'hype' ? (
-                                            <Sparkles size={44} />
-                                        ) : (
-                                            <Shield size={44} />
-                                        )}
-                                    </m.div>
-
-                                    <m.h2
-                                        initial={{ opacity: 0, y: 16 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{ delay: 0.35 }}
-                                        className="font-display text-3xl font-black uppercase leading-tight tracking-tight text-white"
-                                    >
-                                        {data.persona.title}
-                                    </m.h2>
-
-                                    <m.div
-                                        initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1 }}
-                                        transition={{ delay: 0.5 }}
-                                        className="mt-1.5 font-oxanium text-[11px] font-bold uppercase tracking-[0.22em]"
-                                        style={{ color: data.persona.accentColor }}
-                                    >
-                                        {data.persona.subtitle}
-                                    </m.div>
-
-                                    <m.p
-                                        initial={{ opacity: 0, y: 12 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{ delay: 0.65 }}
-                                        className="mt-5 max-w-[310px] font-ui text-xs leading-relaxed text-white/75"
-                                    >
-                                        {data.persona.description}
-                                    </m.p>
-
-                                    <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
-                                        {data.persona.traits.map((trait, idx) => (
-                                            <m.span
-                                                key={trait}
-                                                initial={{ opacity: 0, y: 10, scale: 0.9 }}
-                                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                transition={{ delay: 0.8 + idx * 0.1 }}
-                                                className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 font-oxanium text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-sm"
-                                            >
-                                                {trait}
-                                            </m.span>
-                                        ))}
-                                    </div>
-                                </m.div>
-                            )}
-
-                            {currentSlide?.id === 'champion' && data.champion && (
-                                <m.div
-                                    key="slide-champion"
-                                    custom={direction}
-                                    variants={SLIDE_VARIANTS}
-                                    initial="enter"
-                                    animate="center"
-                                    exit="exit"
-                                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                                    className="flex flex-col items-center text-center"
-                                >
-                                    <p className="font-oxanium text-[10px] font-bold uppercase tracking-[0.32em] text-[#F2D13D]">
-                                        YOUR DRIVER OF THE YEAR
-                                    </p>
-
-                                    <div className="relative my-5 flex items-center justify-center">
-                                        <m.div
-                                            initial={{ scale: 0.6, opacity: 0 }}
-                                            animate={{ scale: 1, opacity: 0.6 }}
-                                            transition={{ duration: 0.7 }}
-                                            className="absolute h-48 w-48 rounded-full blur-[55px]"
-                                            style={{ backgroundColor: data.champion.teamColor }}
-                                        />
-                                        {data.champion.portraitUrl ? (
-                                            <m.img
-                                                src={data.champion.portraitUrl}
-                                                alt={data.champion.driverName}
-                                                initial={{ opacity: 0, y: 28, scale: 0.9 }}
-                                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                transition={{ delay: 0.2, type: 'spring', stiffness: 150, damping: 18 }}
-                                                className="relative z-10 h-48 w-48 object-cover object-top drop-shadow-[0_14px_30px_rgba(0,0,0,0.85)]"
-                                            />
-                                        ) : (
-                                            <div
-                                                className="relative z-10 flex h-36 w-36 items-center justify-center rounded-full border-2 font-display text-4xl font-black text-white"
-                                                style={{
-                                                    borderColor: data.champion.teamColor,
-                                                    backgroundColor: `${data.champion.teamColor}25`,
-                                                }}
-                                            >
-                                                <Trophy size={48} style={{ color: '#F2D13D' }} />
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <m.h2
-                                        initial={{ opacity: 0, y: 14 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{ delay: 0.35 }}
-                                        className="font-display text-3xl font-black uppercase leading-tight tracking-tight text-white"
-                                    >
-                                        {data.champion.driverName}
-                                    </m.h2>
-
-                                    <div
-                                        className="mt-1 inline-flex items-center gap-1.5 font-oxanium text-xs font-bold uppercase tracking-[0.2em]"
-                                        style={{ color: data.champion.teamColor }}
-                                    >
-                                        <span
-                                            className="h-2 w-2 rounded-full"
-                                            style={{ backgroundColor: data.champion.teamColor }}
-                                        />
-                                        {data.champion.constructorName}
-                                    </div>
-
-                                    <m.div
-                                        initial={{ opacity: 0, scale: 0.85 }}
-                                        animate={{ opacity: 1, scale: 1 }}
-                                        transition={{ delay: 0.5 }}
-                                        className="mt-5 flex items-baseline gap-2 rounded-2xl border border-white/15 bg-black/45 px-6 py-3 backdrop-blur-md"
-                                    >
-                                        <WrappedCounter
-                                            value={data.champion.averageRating}
-                                            decimals={2}
-                                            className="font-display text-4xl font-black text-[#F2D13D]"
-                                        />
-                                        <span className="font-oxanium text-xs uppercase tracking-widest text-white/55">
-                                            / 10 AVG
-                                        </span>
-                                    </m.div>
-
-                                    <div className="mt-4 grid w-full grid-cols-3 gap-2">
-                                        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
-                                            <div className="font-display text-lg font-black text-white tabular-nums">
-                                                {data.champion.totalRaces}
-                                            </div>
-                                            <div className="font-oxanium text-[8px] uppercase tracking-wider text-white/50">
-                                                RACES
-                                            </div>
-                                        </div>
-                                        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
-                                            <div className="font-display text-lg font-black text-[#00FF88] tabular-nums">
-                                                {data.champion.bestScore}
-                                            </div>
-                                            <div className="font-oxanium text-[8px] uppercase tracking-wider text-white/50">
-                                                PEAK SCORE
-                                            </div>
-                                        </div>
-                                        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
-                                            <div className="font-display text-lg font-black text-[#F2D13D] tabular-nums">
-                                                {data.champion.tenCount}
-                                            </div>
-                                            <div className="font-oxanium text-[8px] uppercase tracking-wider text-white/50">
-                                                10/10s
-                                            </div>
-                                        </div>
-                                    </div>
-                                </m.div>
-                            )}
-
-                            {currentSlide?.id === 'podium' && (
-                                <m.div
-                                    key="slide-podium"
-                                    custom={direction}
-                                    variants={SLIDE_VARIANTS}
-                                    initial="enter"
-                                    animate="center"
-                                    exit="exit"
-                                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                                    className="flex flex-col"
-                                >
-                                    <p className="text-center font-oxanium text-[10px] font-bold uppercase tracking-[0.3em] text-[#F2D13D]">
-                                        CHAMPIONSHIP STANDINGS
-                                    </p>
-                                    <h2 className="mt-1 text-center font-display text-2xl uppercase text-white">
-                                        YOUR TOP 3 PODIUM
-                                    </h2>
-
-                                    {/* 3-Step Animated Podium */}
-                                    <div className="mt-6 flex items-end justify-center gap-2.5 px-1">
-                                        {[1, 0, 2].map((podiumIdx, colIdx) => {
-                                            const driver = data.podium[podiumIdx];
-                                            if (!driver) return <div key={podiumIdx} className="flex-1" />;
-
-                                            const isFirst = podiumIdx === 0;
-                                            const isSecond = podiumIdx === 1;
-                                            const medalColor = isFirst ? '#F2D13D' : isSecond ? '#D1D5DB' : '#CD7F32';
-                                            const stepHeight = isFirst ? 'h-44' : isSecond ? 'h-32' : 'h-24';
-
-                                            return (
-                                                <div key={driver.driverId} className="flex flex-1 flex-col items-center">
-                                                    {driver.portraitUrl && (
-                                                        <m.img
-                                                            src={driver.portraitUrl}
-                                                            alt={driver.driverName}
-                                                            initial={{ opacity: 0, y: 18 }}
-                                                            animate={{ opacity: 1, y: 0 }}
-                                                            transition={{ delay: 0.35 + colIdx * 0.12 }}
-                                                            className={`${isFirst ? 'h-20 w-20' : 'h-16 w-16'} object-cover object-top mb-1 drop-shadow-[0_6px_14px_rgba(0,0,0,0.8)]`}
-                                                        />
-                                                    )}
-                                                    <div className="mb-1.5 text-center">
-                                                        <div className="font-ui text-[10px] font-bold uppercase text-white leading-tight line-clamp-1">
-                                                            {driver.driverName.split(' ').slice(-1)[0]}
-                                                        </div>
-                                                        <div
-                                                            className="font-oxanium text-xs font-black tabular-nums"
-                                                            style={{ color: medalColor }}
-                                                        >
-                                                            {driver.averageRating.toFixed(2)}
-                                                        </div>
-                                                    </div>
-                                                    <m.div
-                                                        initial={{ scaleY: 0, opacity: 0 }}
-                                                        animate={{ scaleY: 1, opacity: 1 }}
-                                                        transition={{
-                                                            delay: 0.18 + colIdx * 0.12,
-                                                            type: 'spring',
-                                                            stiffness: 150,
-                                                            damping: 18,
-                                                        }}
-                                                        style={{
-                                                            transformOrigin: 'bottom',
-                                                            borderTop: `3px solid ${driver.teamColor}`,
-                                                            background: `linear-gradient(180deg, ${driver.teamColor}33 0%, rgba(15,17,22,0.92) 100%)`,
-                                                        }}
-                                                        className={`flex w-full ${stepHeight} flex-col items-center justify-between rounded-t-xl border-x border-white/10 p-2.5`}
-                                                    >
-                                                        <span
-                                                            className="font-display text-2xl font-black"
-                                                            style={{ color: medalColor }}
-                                                        >
-                                                            P{podiumIdx + 1}
-                                                        </span>
-                                                        <span className="font-oxanium text-[8px] uppercase tracking-wider text-white/55 text-center truncate w-full">
-                                                            {driver.constructorName}
-                                                        </span>
-                                                    </m.div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-
-                                    {/* Favorite Constructor Spotlight */}
-                                    {data.favoriteTeam && (
-                                        <m.div
-                                            initial={{ opacity: 0, y: 14 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            transition={{ delay: 0.65 }}
-                                            className="mt-6 rounded-2xl border border-white/15 bg-black/45 p-4 backdrop-blur-md"
-                                            style={{ borderLeft: `4px solid ${data.favoriteTeam.teamColor}` }}
-                                        >
-                                            <div className="flex items-center justify-between gap-3">
-                                                <div className="min-w-0">
-                                                    <div className="font-oxanium text-[9px] uppercase tracking-[0.24em] text-white/55">
-                                                        FAVORITE CONSTRUCTOR
-                                                    </div>
-                                                    <div className="mt-0.5 font-display text-lg font-black uppercase text-white truncate">
-                                                        {data.favoriteTeam.constructorName}
-                                                    </div>
-                                                    <div className="font-ui text-[10px] text-white/60">
-                                                        Led by {data.favoriteTeam.topDriverName}
-                                                    </div>
-                                                </div>
-                                                <div className="text-right shrink-0">
-                                                    <div
-                                                        className="font-display text-2xl font-black tabular-nums"
-                                                        style={{ color: data.favoriteTeam.teamColor }}
-                                                    >
-                                                        {data.favoriteTeam.averageRating.toFixed(2)}
-                                                    </div>
-                                                    <div className="font-oxanium text-[8px] uppercase tracking-wider text-white/45">
-                                                        TEAM AVG
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </m.div>
-                                    )}
-                                </m.div>
-                            )}
-
-                            {currentSlide?.id === 'highlights' && (
-                                <m.div
-                                    key="slide-highlights"
-                                    custom={direction}
-                                    variants={SLIDE_VARIANTS}
-                                    initial="enter"
-                                    animate="center"
-                                    exit="exit"
-                                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                                    className="flex flex-col gap-3"
-                                >
-                                    <div>
-                                        <p className="font-oxanium text-[10px] font-bold uppercase tracking-[0.3em] text-[#00FF88]">
-                                            SEASON EXTREMES
-                                        </p>
-                                        <h2 className="mt-1 font-display text-2xl uppercase text-white">
-                                            PEAKS &amp; CHAOS
-                                        </h2>
-                                    </div>
-
-                                    {data.raceHighlights.bestRace && (
-                                        <m.div
-                                            initial={{ opacity: 0, x: -16 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            transition={{ delay: 0.2 }}
-                                            className="rounded-2xl border border-[#00FF88]/30 bg-[#00FF88]/[0.07] p-3.5"
-                                        >
-                                            <div className="flex items-center justify-between gap-2">
-                                                <div className="flex items-center gap-2 min-w-0">
-                                                    <CountryFlag
-                                                        country={data.raceHighlights.bestRace.countryCode}
-                                                        className="h-4 w-6 rounded-xs shrink-0"
-                                                    />
-                                                    <div className="min-w-0">
-                                                        <div className="font-oxanium text-[9px] font-bold uppercase tracking-[0.2em] text-[#00FF88]">
-                                                            HIGHEST RATED GP
-                                                        </div>
-                                                        <div className="font-display text-base font-black uppercase text-white truncate">
-                                                            {data.raceHighlights.bestRace.shortName} GP
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div className="font-display text-2xl font-black text-[#00FF88] tabular-nums">
-                                                    {data.raceHighlights.bestRace.averageRating.toFixed(2)}
-                                                </div>
-                                            </div>
-                                            <div className="mt-1.5 font-ui text-[10px] text-white/65">
-                                                Star of the race: <span className="text-white font-bold">{data.raceHighlights.bestRace.standOutDriverName}</span> ({data.raceHighlights.bestRace.standOutScore}/10)
-                                            </div>
-                                        </m.div>
-                                    )}
-
-                                    {data.raceHighlights.toughestRace && (
-                                        <m.div
-                                            initial={{ opacity: 0, x: 16 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            transition={{ delay: 0.35 }}
-                                            className="rounded-2xl border border-[#E10600]/30 bg-[#E10600]/[0.08] p-3.5"
-                                        >
-                                            <div className="flex items-center justify-between gap-2">
-                                                <div className="flex items-center gap-2 min-w-0">
-                                                    <CountryFlag
-                                                        country={data.raceHighlights.toughestRace.countryCode}
-                                                        className="h-4 w-6 rounded-xs shrink-0"
-                                                    />
-                                                    <div className="min-w-0">
-                                                        <div className="font-oxanium text-[9px] font-bold uppercase tracking-[0.2em] text-[#E10600]">
-                                                            TOUGHEST GP TO WATCH
-                                                        </div>
-                                                        <div className="font-display text-base font-black uppercase text-white truncate">
-                                                            {data.raceHighlights.toughestRace.shortName} GP
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div className="font-display text-2xl font-black text-[#E10600] tabular-nums">
-                                                    {data.raceHighlights.toughestRace.averageRating.toFixed(2)}
-                                                </div>
-                                            </div>
-                                        </m.div>
-                                    )}
-
-                                    {(data.raceHighlights.mostConsistent || data.raceHighlights.biggestRollercoaster) && (
-                                        <div className="grid grid-cols-2 gap-2.5 mt-1">
-                                            {data.raceHighlights.mostConsistent && (
-                                                <m.div
-                                                    initial={{ opacity: 0, y: 12 }}
-                                                    animate={{ opacity: 1, y: 0 }}
-                                                    transition={{ delay: 0.5 }}
-                                                    className="rounded-xl border border-white/10 bg-white/[0.04] p-3"
-                                                    style={{ borderTop: `2px solid ${data.raceHighlights.mostConsistent.teamColor}` }}
-                                                >
-                                                    <div className="font-oxanium text-[8px] uppercase tracking-[0.2em] text-[#00D2BE]">
-                                                        MR. CONSISTENT
-                                                    </div>
-                                                    <div className="mt-1 font-ui text-xs font-bold uppercase text-white truncate">
-                                                        {data.raceHighlights.mostConsistent.driverName}
-                                                    </div>
-                                                    <div className="mt-1 font-oxanium text-[10px] text-white/55 tabular-nums">
-                                                        ±{data.raceHighlights.mostConsistent.stdDev.toFixed(2)} variance
-                                                    </div>
-                                                </m.div>
-                                            )}
-
-                                            {data.raceHighlights.biggestRollercoaster && (
-                                                <m.div
-                                                    initial={{ opacity: 0, y: 12 }}
-                                                    animate={{ opacity: 1, y: 0 }}
-                                                    transition={{ delay: 0.6 }}
-                                                    className="rounded-xl border border-white/10 bg-white/[0.04] p-3"
-                                                    style={{ borderTop: `2px solid ${data.raceHighlights.biggestRollercoaster.teamColor}` }}
-                                                >
-                                                    <div className="font-oxanium text-[8px] uppercase tracking-[0.2em] text-[#FF6B00]">
-                                                        ROLLERCOASTER
-                                                    </div>
-                                                    <div className="mt-1 font-ui text-xs font-bold uppercase text-white truncate">
-                                                        {data.raceHighlights.biggestRollercoaster.driverName}
-                                                    </div>
-                                                    <div className="mt-1 font-oxanium text-[10px] text-white/55 tabular-nums">
-                                                        {data.raceHighlights.biggestRollercoaster.worstScore}→{data.raceHighlights.biggestRollercoaster.bestScore} swing
-                                                    </div>
-                                                </m.div>
-                                            )}
-                                        </div>
-                                    )}
-
-                                    {data.tenClub.length > 0 && (
-                                        <m.div
-                                            initial={{ opacity: 0, y: 12 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            transition={{ delay: 0.7 }}
-                                            className="rounded-xl border border-[#F2D13D]/25 bg-[#F2D13D]/[0.06] p-3"
-                                        >
-                                            <div className="mb-2 flex items-center gap-1.5 font-oxanium text-[9px] font-bold uppercase tracking-[0.22em] text-[#F2D13D]">
-                                                <Award size={12} />
-                                                THE 10/10 CLUB
-                                            </div>
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {data.tenClub.map(entry => (
-                                                    <span
-                                                        key={entry.driverId}
-                                                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 font-ui text-[10px] font-bold text-white"
-                                                    >
-                                                        <span
-                                                            className="h-2 w-2 rounded-full"
-                                                            style={{ backgroundColor: entry.teamColor }}
-                                                        />
-                                                        {entry.driverName.split(' ').slice(-1)[0]}
-                                                        <span className="text-[#F2D13D] tabular-nums">×{entry.count}</span>
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        </m.div>
-                                    )}
-                                </m.div>
-                            )}
-
-                            {currentSlide?.id === 'community' && data.communityClash && (
-                                <m.div
-                                    key="slide-community"
-                                    custom={direction}
-                                    variants={SLIDE_VARIANTS}
-                                    initial="enter"
-                                    animate="center"
-                                    exit="exit"
-                                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                                    className="flex flex-col items-center text-center"
-                                >
-                                    <p className="font-oxanium text-[10px] font-bold uppercase tracking-[0.3em] text-[#A855F7]">
-                                        YOU VS THE PADDOCK
-                                    </p>
-                                    <h2 className="mt-1 font-display text-2xl uppercase text-white">
-                                        COMMUNITY CLASH
-                                    </h2>
-
-                                    {/* Animated SVG Consensus Ring */}
-                                    <div className="relative my-5 flex h-36 w-36 items-center justify-center">
-                                        <svg className="h-full w-full -rotate-90" viewBox="0 0 120 120">
-                                            <circle
-                                                cx="60"
-                                                cy="60"
-                                                r="50"
-                                                fill="none"
-                                                stroke="rgba(255,255,255,0.12)"
-                                                strokeWidth="10"
-                                            />
-                                            <m.circle
-                                                cx="60"
-                                                cy="60"
-                                                r="50"
-                                                fill="none"
-                                                stroke="#A855F7"
-                                                strokeWidth="10"
-                                                strokeLinecap="round"
-                                                strokeDasharray={2 * Math.PI * 50}
-                                                initial={{ strokeDashoffset: 2 * Math.PI * 50 }}
-                                                animate={{
-                                                    strokeDashoffset:
-                                                        2 * Math.PI * 50 * (1 - data.communityClash.alignmentScore / 100),
-                                                }}
-                                                transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-                                            />
-                                        </svg>
-                                        <div className="absolute flex flex-col items-center">
-                                            <WrappedCounter
-                                                value={data.communityClash.alignmentScore}
-                                                suffix="%"
-                                                className="font-display text-3xl font-black text-white"
-                                            />
-                                            <span className="font-oxanium text-[9px] uppercase tracking-widest text-white/55">
-                                                CONSENSUS
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <div className="grid w-full grid-cols-1 gap-2.5 text-left">
-                                        {data.communityClash.biggestStan && (
-                                            <m.div
-                                                initial={{ opacity: 0, x: -16 }}
-                                                animate={{ opacity: 1, x: 0 }}
-                                                transition={{ delay: 0.45 }}
-                                                className="rounded-xl border border-[#00FF88]/30 bg-[#00FF88]/[0.07] p-3.5"
-                                            >
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <div>
-                                                        <div className="flex items-center gap-1 font-oxanium text-[9px] font-bold uppercase tracking-[0.2em] text-[#00FF88]">
-                                                            <TrendingUp size={12} />
-                                                            BIGGEST STAN
-                                                        </div>
-                                                        <div className="mt-0.5 font-display text-base font-black uppercase text-white">
-                                                            {data.communityClash.biggestStan.driverName}
-                                                        </div>
-                                                        <div className="font-oxanium text-[10px] text-white/60 tabular-nums">
-                                                            You {data.communityClash.biggestStan.userAverage.toFixed(2)} vs Grid {data.communityClash.biggestStan.communityAverage.toFixed(2)}
-                                                        </div>
-                                                    </div>
-                                                    <div className="font-display text-xl font-black text-[#00FF88] tabular-nums">
-                                                        +{data.communityClash.biggestStan.delta.toFixed(2)}
-                                                    </div>
-                                                </div>
-                                            </m.div>
-                                        )}
-
-                                        {data.communityClash.harshestTake && (
-                                            <m.div
-                                                initial={{ opacity: 0, x: 16 }}
-                                                animate={{ opacity: 1, x: 0 }}
-                                                transition={{ delay: 0.6 }}
-                                                className="rounded-xl border border-[#E10600]/30 bg-[#E10600]/[0.08] p-3.5"
-                                            >
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <div>
-                                                        <div className="flex items-center gap-1 font-oxanium text-[9px] font-bold uppercase tracking-[0.2em] text-[#E10600]">
-                                                            <TrendingDown size={12} />
-                                                            HARSHEST CRITIC
-                                                        </div>
-                                                        <div className="mt-0.5 font-display text-base font-black uppercase text-white">
-                                                            {data.communityClash.harshestTake.driverName}
-                                                        </div>
-                                                        <div className="font-oxanium text-[10px] text-white/60 tabular-nums">
-                                                            You {data.communityClash.harshestTake.userAverage.toFixed(2)} vs Grid {data.communityClash.harshestTake.communityAverage.toFixed(2)}
-                                                        </div>
-                                                    </div>
-                                                    <div className="font-display text-xl font-black text-[#E10600] tabular-nums">
-                                                        {data.communityClash.harshestTake.delta.toFixed(2)}
-                                                    </div>
-                                                </div>
-                                            </m.div>
-                                        )}
-                                    </div>
-                                </m.div>
-                            )}
-
-                            {currentSlide?.id === 'summary' && (
-                                <m.div
-                                    key="slide-summary"
-                                    custom={direction}
-                                    variants={SLIDE_VARIANTS}
-                                    initial="enter"
-                                    animate="center"
-                                    exit="exit"
-                                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                                    className="flex flex-col items-center"
-                                >
-                                    <WrappedSummaryCard data={data} compact />
-
-                                    <div className="mt-4 flex w-full flex-col gap-2">
-                                        <button
-                                            type="button"
-                                            data-interactive="true"
-                                            disabled={downloading}
-                                            onClick={() => void handleDownloadPng()}
-                                            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E10600] to-[#FF6B00] px-4 py-3 font-ui text-xs font-bold uppercase tracking-widest text-white shadow-[0_8px_24px_rgba(225,6,0,0.35)] transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60"
-                                        >
-                                            <Download size={15} />
-                                            {downloading ? 'GENERATING STORY...' : 'DOWNLOAD STORY PNG'}
-                                        </button>
-
-                                        <div className="grid grid-cols-2 gap-2">
-                                            <button
-                                                type="button"
-                                                data-interactive="true"
-                                                onClick={handleReplay}
-                                                className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 font-ui text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10"
-                                            >
-                                                <RotateCcw size={14} />
-                                                REPLAY
-                                            </button>
-                                            <button
-                                                type="button"
-                                                data-interactive="true"
-                                                onClick={onClose}
-                                                className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2.5 font-ui text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10"
-                                            >
-                                                BACK TO RESULTS
-                                            </button>
-                                        </div>
-                                    </div>
-                                </m.div>
-                            )}
-                        </AnimatePresence>
-                    )}
-                </div>
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                className="flex w-full items-center justify-center gap-2 border border-[var(--border-color)] bg-[var(--bg-darker)] px-5 py-3 font-oxanium text-xs font-bold uppercase tracking-[0.2em] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-yellow)] hover:text-[var(--accent-yellow)]"
+                            >
+                                VIEW FULL RESULTS
+                            </button>
+                        </div>
+                    </div>
+                </section>
             </div>
 
-            {/* Desktop right navigation button */}
-            {data.hasData && !isLastSlide && (
-                <button
-                    type="button"
-                    onClick={goNext}
-                    aria-label="Next slide"
-                    className="hidden sm:flex ml-5 h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white backdrop-blur-md transition-all hover:scale-105 hover:border-white/40 hover:bg-white/10 z-20"
-                >
-                    <ChevronRight size={22} />
-                </button>
-            )}
-
-            {/* Off-screen high-DPI 9:16 export card for html-to-image */}
-            {data.hasData && (
-                <div className="pointer-events-none fixed -left-[9999px] top-0">
-                    <WrappedSummaryCard data={data} cardRef={exportCardRef} />
-                </div>
-            )}
+            {/* Off-screen high-DPI PNG export card */}
+            <div className="pointer-events-none fixed -left-[9999px] top-0">
+                <WrappedSummaryCard data={data} cardRef={exportCardRef} />
+            </div>
         </div>
     );
 }
