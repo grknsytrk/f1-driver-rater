@@ -183,4 +183,73 @@ describe('buildSeasonWrapped', () => {
         expect(result.champion?.driverName).toBe('Lando Norris');
         expect(result.favoriteTeam?.constructorId).toBe('mclaren');
     });
+
+    it('excludes low-race reserve drivers below the 50% threshold in community mode rankings', () => {
+        const communityRaceRatings: CommunityRating[] = [];
+        for (let round = 1; round <= 23; round += 1) {
+            const r = String(round);
+            communityRaceRatings.push(
+                { driverId: 'antonelli', round: r, averageRating: 8.46, voteCount: 10 },
+                { driverId: 'max_verstappen', round: r, averageRating: 8.36, voteCount: 10 },
+                { driverId: 'hamilton', round: r, averageRating: 7.83, voteCount: 10 },
+                { driverId: 'norris', round: r, averageRating: 7.62, voteCount: 10 },
+                { driverId: 'leclerc', round: r, averageRating: 7.50, voteCount: 10 },
+            );
+        }
+        // Part-time / reserve driver below 50% of 23 rounds (needs >= 12)
+        for (let round = 1; round <= 5; round += 1) {
+            communityRaceRatings.push({ driverId: 'hirakawa', round: String(round), averageRating: 7.67, voteCount: 5 });
+        }
+
+        const identities = new Map([
+            ['antonelli', { driverName: 'Andrea Kimi Antonelli', constructorId: 'mercedes', constructorName: 'Mercedes' }],
+            ['max_verstappen', { driverName: 'Max Verstappen', constructorId: 'red_bull', constructorName: 'Red Bull' }],
+            ['hamilton', { driverName: 'Lewis Hamilton', constructorId: 'ferrari', constructorName: 'Ferrari' }],
+            ['norris', { driverName: 'Lando Norris', constructorId: 'mclaren', constructorName: 'McLaren' }],
+            ['leclerc', { driverName: 'Charles Leclerc', constructorId: 'ferrari', constructorName: 'Ferrari' }],
+            ['hirakawa', { driverName: 'Ryo Hirakawa', constructorId: 'haas', constructorName: 'Haas' }],
+        ]);
+
+        const result = buildSeasonWrapped({
+            season: '2026',
+            personalRaces: null,
+            quickRatings: [],
+            communityRaceRatings,
+            mode: 'community',
+            driverIdentities: identities,
+        });
+
+        expect(result.top5.map(d => d.driverId)).toEqual([
+            'antonelli',
+            'max_verstappen',
+            'hamilton',
+            'norris',
+            'leclerc',
+        ]);
+        expect(result.champion?.driverId).toBe('antonelli');
+        expect(result.overview.uniqueDriversRated).toBe(6);
+    });
+
+    it('excludes drivers below the 50% threshold in personal mode rankings', () => {
+        const races = [];
+        for (let round = 1; round <= 10; round += 1) {
+            const ratings: Array<[string, string, string, string, number]> = [
+                ['leclerc', 'Charles Leclerc', 'ferrari', 'Ferrari', 8],
+                ['norris', 'Lando Norris', 'mclaren', 'McLaren', 7],
+            ];
+            if (round <= 4) {
+                ratings.push(['hirakawa', 'Ryo Hirakawa', 'haas', 'Haas', 10]);
+            }
+            races.push(makeRace(String(round), `Round ${round} Grand Prix`, ratings));
+        }
+
+        const result = buildSeasonWrapped({
+            season: '2026',
+            personalRaces: { season: '2026', races },
+            quickRatings: [],
+        });
+
+        expect(result.champion?.driverId).toBe('leclerc');
+        expect(result.top5.map(d => d.driverId)).toEqual(['leclerc', 'norris']);
+    });
 });

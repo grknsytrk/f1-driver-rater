@@ -298,6 +298,13 @@ function buildPersona(params: {
     };
 }
 
+const MIN_QUALIFIED_RACE_SHARE = 0.5;
+
+function getMinQualifiedRaces(racesRated: number): number {
+    if (racesRated <= 0) return 0;
+    return Math.ceil(racesRated * MIN_QUALIFIED_RACE_SHARE);
+}
+
 function aggregateCommunityByDriver(
     communityRaceRatings: CommunityRating[] | undefined,
     communityQuickRatings: CommunityRating[] | undefined,
@@ -431,7 +438,12 @@ export function buildSeasonWrapped(params: BuildSeasonWrappedParams): SeasonWrap
             });
         }
 
-        const sorted = [...driverStats].sort((a, b) =>
+        const racesRated = uniqueRounds.size;
+        const minQualifiedRaces = getMinQualifiedRaces(racesRated);
+        const qualifiedDrivers = driverStats.filter(d => d.totalRaces >= minQualifiedRaces);
+        const rankingPool = qualifiedDrivers.length > 0 ? qualifiedDrivers : driverStats;
+
+        const sorted = [...rankingPool].sort((a, b) =>
             b.averageRating - a.averageRating || b.totalRaces - a.totalRaces,
         );
 
@@ -471,9 +483,9 @@ export function buildSeasonWrapped(params: BuildSeasonWrappedParams): SeasonWrap
             hasData: true,
             isQuickRateOnly: raceRows.length === 0,
             overview: {
-                racesRated: uniqueRounds.size,
+                racesRated,
                 totalRatingsCast: totalVotes,
-                uniqueDriversRated: sorted.length,
+                uniqueDriversRated: driverStats.length,
                 overallAverage,
                 mostCommonScore,
                 tenCount,
@@ -646,7 +658,7 @@ export function buildSeasonWrapped(params: BuildSeasonWrappedParams): SeasonWrap
     }));
 
     const racesRated = completedRaces.length;
-    const minQualifiedRaces = racesRated >= 4 ? Math.min(3, Math.ceil(racesRated * 0.25)) : 1;
+    const minQualifiedRaces = getMinQualifiedRaces(racesRated);
     const qualifiedDrivers = driverStats.filter(d => d.totalRaces >= minQualifiedRaces);
     const rankingPool = qualifiedDrivers.length > 0 ? qualifiedDrivers : driverStats;
 
