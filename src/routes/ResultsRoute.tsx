@@ -2,11 +2,13 @@ import { m } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ResultsDashboard } from '../components/ResultsDashboard';
 import { SEOHead } from '../components/SEOHead';
+import { useSeasonWrappedAvailability } from '../hooks/useSeasonWrappedAvailability';
 import { preloadWrappedRoute } from './routeChunks';
 
 export default function ResultsRoute() {
     const { season } = useParams<{ season: string }>();
     const navigate = useNavigate();
+    const wrappedAvailability = useSeasonWrappedAvailability(season ?? '');
 
     if (!season) return null;
 
@@ -28,8 +30,8 @@ export default function ResultsRoute() {
                 season={season}
                 onReset={() => navigate(`/${season}`)}
                 onSelectDriver={(driverId) => navigate(`/${season}/driver/${driverId}`)}
-                onOpenWrapped={() => navigate(`/${season}/wrapped`)}
-                onPreloadWrapped={preloadWrappedRoute}
+                onOpenWrapped={wrappedAvailability.isAvailable ? () => navigate(`/${season}/wrapped`) : undefined}
+                onPreloadWrapped={wrappedAvailability.isAvailable ? preloadWrappedRoute : undefined}
             />
         </m.div>
     );

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DriverRating, SeasonRatings } from '../types';
 import type { CommunityRating } from './communityRatings';
-import { buildSeasonWrapped } from './seasonWrapped';
+import { buildSeasonWrapped, getSeasonWrappedAvailability } from './seasonWrapped';
 
 function makeRace(round: string, raceName: string, ratings: Array<[string, string, string, string, number]>) {
     return {
@@ -251,5 +251,101 @@ describe('buildSeasonWrapped', () => {
 
         expect(result.champion?.driverId).toBe('leclerc');
         expect(result.top5.map(d => d.driverId)).toEqual(['leclerc', 'norris']);
+    });
+});
+
+describe('getSeasonWrappedAvailability', () => {
+    const seasonRaces = [{ round: '1' }, { round: '2' }, { round: '3' }];
+
+    it('hides wrapped when neither personal nor all community races are rated', () => {
+        const availability = getSeasonWrappedAvailability({
+            seasonRaces,
+            personalRaces: null,
+            quickRatings: [],
+            communityRaceRatings: [
+                { driverId: 'leclerc', round: '1', averageRating: 8, voteCount: 10 },
+                { driverId: 'leclerc', round: '2', averageRating: 7, voteCount: 8 },
+            ],
+        });
+
+        expect(availability.hasPersonalRatings).toBe(false);
+        expect(availability.hasAllCommunityRaces).toBe(false);
+        expect(availability.communityRatedRaceCount).toBe(2);
+        expect(availability.totalSeasonRaces).toBe(3);
+        expect(availability.isAvailable).toBe(false);
+    });
+
+    it('shows wrapped when community has rated all races in the season', () => {
+        const availability = getSeasonWrappedAvailability({
+            seasonRaces,
+            personalRaces: null,
+            quickRatings: [],
+            communityRaceRatings: [
+                { driverId: 'leclerc', round: '1', averageRating: 8, voteCount: 10 },
+                { driverId: 'leclerc', round: '2', averageRating: 7, voteCount: 8 },
+                { driverId: 'leclerc', round: '3', averageRating: 9, voteCount: 12 },
+            ],
+        });
+
+        expect(availability.hasPersonalRatings).toBe(false);
+        expect(availability.hasAllCommunityRaces).toBe(true);
+        expect(availability.isAvailable).toBe(true);
+    });
+
+    it('ignores zero-vote community rows when checking full coverage', () => {
+        const availability = getSeasonWrappedAvailability({
+            seasonRaces,
+            personalRaces: null,
+            quickRatings: [],
+            communityRaceRatings: [
+                { driverId: 'leclerc', round: '1', averageRating: 8, voteCount: 10 },
+                { driverId: 'leclerc', round: '2', averageRating: 7, voteCount: 8 },
+                { driverId: 'leclerc', round: '3', averageRating: 9, voteCount: 0 },
+            ],
+        });
+
+        expect(availability.hasAllCommunityRaces).toBe(false);
+        expect(availability.isAvailable).toBe(false);
+    });
+
+    it('shows wrapped when user has personal race ratings even if community is incomplete', () => {
+        const availability = getSeasonWrappedAvailability({
+            seasonRaces,
+            personalRaces: {
+                season: '2024',
+                races: [
+                    makeRace('1', 'Bahrain Grand Prix', [
+                        ['max_verstappen', 'Max Verstappen', 'red_bull', 'Red Bull', 9],
+                    ]),
+                ],
+            },
+            quickRatings: [],
+            communityRaceRatings: [],
+        });
+
+        expect(availability.hasPersonalRatings).toBe(true);
+        expect(availability.hasAllCommunityRaces).toBe(false);
+        expect(availability.isAvailable).toBe(true);
+    });
+
+    it('shows wrapped when user has personal quick ratings even if community is incomplete', () => {
+        const availability = getSeasonWrappedAvailability({
+            seasonRaces,
+            personalRaces: null,
+            quickRatings: [
+                {
+                    driverId: 'leclerc',
+                    driverName: 'Charles Leclerc',
+                    constructorId: 'ferrari',
+                    constructorName: 'Ferrari',
+                    rating: 9,
+                },
+            ],
+            communityRaceRatings: [],
+        });
+
+        expect(availability.hasPersonalRatings).toBe(true);
+        expect(availability.hasAllCommunityRaces).toBe(false);
+        expect(availability.isAvailable).toBe(true);
     });
 });

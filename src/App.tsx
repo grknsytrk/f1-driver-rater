@@ -41,6 +41,7 @@ import {
 } from './routes/routeChunks';
 import { fetchWithMinDelay } from './utils/delay';
 import { useCommunityRatings } from './hooks/useCommunityRatings';
+import { useSeasonWrappedAvailability } from './hooks/useSeasonWrappedAvailability';
 import { initializeGuestSync } from './utils/guestSync';
 import { LOCAL_RATINGS_EVENT } from './utils/ratingData';
 import { isEditableEventTarget } from './utils/ratingInput';
@@ -169,6 +170,7 @@ function RacesPage() {
   const [races, setRaces] = useState<Race[]>([]);
   const [loading, setLoading] = useState(isValidSeason);
   const navigate = useNavigate();
+  const wrappedAvailability = useSeasonWrappedAvailability(isValidSeason && season ? season : '', races);
 
   useEffect(() => {
     if (!isValidSeason || !season) return;
@@ -223,8 +225,8 @@ function RacesPage() {
         season={season}
         onSelectRace={handleSelectRace}
         onRacePrefetch={preloadRaceRatingRoute}
-        onOpenWrapped={() => navigate(`/${season}/wrapped`)}
-        onPreloadWrapped={preloadWrappedRoute}
+        onOpenWrapped={wrappedAvailability.isAvailable ? () => navigate(`/${season}/wrapped`) : undefined}
+        onPreloadWrapped={wrappedAvailability.isAvailable ? preloadWrappedRoute : undefined}
         loading={loading}
       />
     </m.div>

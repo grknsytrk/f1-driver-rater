@@ -358,7 +358,7 @@ export function RaceList({ races, season, onSelectRace, onRacePrefetch, onOpenWr
                             <div className="mt-1 font-oxanium text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
                                 {ratedCount > 0
                                     ? `${ratedCount}/${completedCount} RACES RATED · SCROLL YOUR PERSONAL TELEMETRY`
-                                    : 'SCROLL THROUGH YOUR SEASON VERDICT OR COMMUNITY WRAPPED'}
+                                    : 'OPEN YOUR SEASON TELEMETRY & VERDICT'}
                             </div>
                         </div>
 

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { getSeasonDrivers } from '../api/f1Api';
+import { getRaces, getSeasonDrivers } from '../api/f1Api';
 import { SEOHead } from '../components/SEOHead';
 import { SeasonWrappedExperience } from '../components/wrapped/SeasonWrappedExperience';
 import { useCommunityRatings, useRatingStorage } from '../hooks/useCommunityRatings';
+import type { Race } from '../types';
 import {
     buildSeasonWrapped,
+    getSeasonWrappedAvailability,
     type WrappedDriverIdentity,
     type WrappedMode,
 } from '../utils/seasonWrapped';
@@ -15,8 +17,9 @@ export default function WrappedRoute() {
     const { season } = useParams<{ season: string }>();
     const navigate = useNavigate();
     const storageSnapshot = useRatingStorage();
-    const [mode, setMode] = useState<WrappedMode>('personal');
+    const [modeOverride, setModeOverride] = useState<{ season: string; mode: WrappedMode } | null>(null);
     const [driverIdentities, setDriverIdentities] = useState<Map<string, WrappedDriverIdentity>>(new Map());
+    const [racesState, setRacesState] = useState<{ season: string; races: Race[] } | null>(null);
 
     const activeSeason = season ?? '';
     const communityRace = useCommunityRatings('race', activeSeason);
@@ -25,7 +28,10 @@ export default function WrappedRoute() {
     useEffect(() => {
         if (!activeSeason) return;
         let cancelled = false;
-        void getSeasonDrivers(activeSeason).then((drivers) => {
+        void Promise.all([
+            getSeasonDrivers(activeSeason).catch(() => []),
+            getRaces(activeSeason).catch(() => []),
+        ]).then(([drivers, races]) => {
             if (cancelled) return;
             const map = new Map<string, WrappedDriverIdentity>();
             for (const d of drivers) {
@@ -36,13 +42,46 @@ export default function WrappedRoute() {
                 });
             }
             setDriverIdentities(map);
-        }).catch(() => {
-            // Non-critical fallback
+            setRacesState({ season: activeSeason, races });
         });
         return () => {
             cancelled = true;
         };
     }, [activeSeason]);
+
+    const seasonRaces = useMemo(
+        () => (racesState?.season === activeSeason ? racesState.races : []),
+        [racesState, activeSeason],
+    );
+
+    const availability = useMemo(() => {
+        void storageSnapshot;
+        if (!activeSeason) {
+            return {
+                hasPersonalRatings: false,
+                hasAllCommunityRaces: false,
+                communityRatedRaceCount: 0,
+                totalSeasonRaces: 0,
+                isAvailable: false,
+            };
+        }
+        return getSeasonWrappedAvailability({
+            seasonRaces,
+            personalRaces: getSeasonRatings(activeSeason),
+            quickRatings: getQuickRatings(activeSeason),
+            communityRaceRatings: communityRace.status === 'ready' ? communityRace.ratings : [],
+        });
+    }, [activeSeason, seasonRaces, storageSnapshot, communityRace.status, communityRace.ratings]);
+
+    const selectedMode = modeOverride?.season === activeSeason ? modeOverride.mode : null;
+    const rawMode: WrappedMode = selectedMode ?? (
+        !availability.hasPersonalRatings && availability.hasAllCommunityRaces
+            ? 'community'
+            : 'personal'
+    );
+    const effectiveMode: WrappedMode = rawMode === 'community' && !availability.hasAllCommunityRaces
+        ? 'personal'
+        : rawMode;
 
     const wrappedData = useMemo(() => {
         void storageSnapshot;
@@ -55,7 +94,7 @@ export default function WrappedRoute() {
             quickRatings: getQuickRatings(activeSeason) ?? [],
             communityRaceRatings: communityRace.status === 'ready' ? communityRace.ratings : [],
             communityQuickRatings: communityQuick.status === 'ready' ? communityQuick.ratings : [],
-            mode,
+            mode: effectiveMode,
             driverIdentities,
         });
     }, [
@@ -65,12 +104,11 @@ export default function WrappedRoute() {
         communityRace.ratings,
         communityQuick.status,
         communityQuick.ratings,
-        mode,
+        effectiveMode,
         driverIdentities,
     ]);
 
-    const hasCommunityFallback = (communityRace.status === 'ready' && communityRace.ratings.length > 0)
-        || (communityQuick.status === 'ready' && communityQuick.ratings.length > 0);
+    const hasCommunityFallback = availability.hasAllCommunityRaces;
 
     if (!season) return null;
 
@@ -85,7 +123,7 @@ export default function WrappedRoute() {
             <SeasonWrappedExperience
                 data={wrappedData}
                 hasCommunityFallback={hasCommunityFallback}
-                onChangeMode={setMode}
+                onChangeMode={(nextMode) => setModeOverride({ season: activeSeason, mode: nextMode })}
                 onClose={() => navigate(`/${season}/results`)}
                 onStartRating={() => navigate(`/${season}`)}
             />

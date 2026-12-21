@@ -305,6 +305,49 @@ function getMinQualifiedRaces(racesRated: number): number {
     return Math.ceil(racesRated * MIN_QUALIFIED_RACE_SHARE);
 }
 
+export interface SeasonWrappedAvailability {
+    hasPersonalRatings: boolean;
+    hasAllCommunityRaces: boolean;
+    communityRatedRaceCount: number;
+    totalSeasonRaces: number;
+    isAvailable: boolean;
+}
+
+function normalizeRound(round: string): string {
+    const parsed = Number.parseInt(round, 10);
+    return Number.isFinite(parsed) ? String(parsed) : round.trim();
+}
+
+export function getSeasonWrappedAvailability(params: {
+    seasonRaces: Array<{ round: string }>;
+    personalRaces: SeasonRatings | null;
+    quickRatings: DriverRating[] | null | undefined;
+    communityRaceRatings: CommunityRating[];
+}): SeasonWrappedAvailability {
+    const { seasonRaces, personalRaces, quickRatings, communityRaceRatings } = params;
+    const hasPersonalRaceRatings = (personalRaces?.races ?? [])
+        .some(race => race.completed && validRatings(race.ratings).length > 0);
+    const hasPersonalRatings = hasPersonalRaceRatings || validRatings(quickRatings ?? []).length > 0;
+
+    const calendarRounds = [...new Set(seasonRaces.map(r => normalizeRound(r.round)).filter(Boolean))];
+    const communityRounds = new Set(
+        communityRaceRatings
+            .filter(r => r.round && r.voteCount > 0 && Number.isFinite(r.averageRating))
+            .map(r => normalizeRound(r.round!)),
+    );
+    const communityRatedRaceCount = calendarRounds.filter(round => communityRounds.has(round)).length;
+    const hasAllCommunityRaces = calendarRounds.length > 0
+        && communityRatedRaceCount === calendarRounds.length;
+
+    return {
+        hasPersonalRatings,
+        hasAllCommunityRaces,
+        communityRatedRaceCount,
+        totalSeasonRaces: calendarRounds.length,
+        isAvailable: hasPersonalRatings || hasAllCommunityRaces,
+    };
+}
+
 function aggregateCommunityByDriver(
     communityRaceRatings: CommunityRating[] | undefined,
     communityQuickRatings: CommunityRating[] | undefined,
