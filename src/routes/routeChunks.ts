@@ -34,6 +34,7 @@ const quickRateRoute = createLazyRoute(() => import('./QuickRateRoute'));
 const raceRatingRoute = createLazyRoute(() => import('./RaceRatingRoute'));
 const shareSnapshotRoute = createLazyRoute(() => import('./ShareSnapshotRoute'));
 const wrappedRoute = createLazyRoute(() => import('./WrappedRoute'));
+const cardStudioRoute = createLazyRoute(() => import('./CardStudioRoute'));
 
 export const ResultsRoute = resultsRoute.Route;
 export const TeammateWarsRoute = teammateWarsRoute.Route;
@@ -44,6 +45,7 @@ export const QuickRateRoute = quickRateRoute.Route;
 export const RaceRatingRoute = raceRatingRoute.Route;
 export const ShareSnapshotRoute = shareSnapshotRoute.Route;
 export const WrappedRoute = wrappedRoute.Route;
+export const CardStudioRoute = cardStudioRoute.Route;
 
 import { getRaceRatingContext, getDriverSeasonStats } from '../api/f1Api';
 import { loadStaticSeasonData } from '../api/staticSeasonData';
@@ -70,6 +72,7 @@ export function preloadAwardsRoute(season?: string): void {
 
 export const preloadDriverProfileRoute = driverProfileRoute.preload;
 export const preloadWrappedRoute = wrappedRoute.preload;
+export const preloadCardStudioRoute = cardStudioRoute.preload;
 
 const prefetchedRaceRatings = new Set<string>();
 const prefetchedQuickRates = new Set<string>();

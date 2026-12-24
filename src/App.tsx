@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Link, Routes, Route, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { LazyMotion, domAnimation, m, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Trophy, Zap, Swords, Medal, Award, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Trophy, Zap, Swords, Medal, Award, Search, ImagePlus } from 'lucide-react';
 import { SeasonSelector } from './components/SeasonSelector';
 import { RaceList } from './components/RaceList';
 import { SitePolicyModal } from './components/SitePolicy';
@@ -30,7 +30,9 @@ import {
   StandingsRoute,
   TeammateWarsRoute,
   WrappedRoute,
+  CardStudioRoute,
   preloadAwardsRoute,
+  preloadCardStudioRoute,
   preloadQuickRateRoute,
   preloadRaceRatingRoute,
   preloadResultsRoute,
@@ -159,6 +161,34 @@ function SeasonPage() {
         onSelect={handleSelectSeason}
         loading={loading}
       />
+
+      {/* Card Studio Entry Banner */}
+      <button
+        type="button"
+        onClick={() => navigate('/card-studio')}
+        onMouseEnter={preloadCardStudioRoute}
+        onFocus={preloadCardStudioRoute}
+        className="group mt-8 w-full border border-[var(--border-color)] border-l-4 border-l-[var(--accent-red)] bg-[var(--bg-panel)] px-4 py-5 sm:px-6 text-left transition-colors hover:bg-[var(--bg-panel-hover)]"
+      >
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.26em] text-[var(--accent-red)]">
+              CUSTOM SEASON CARD // CAREER & MY TEAM
+            </div>
+            <div className="mt-1 font-display text-xl sm:text-2xl uppercase tracking-tight text-white group-hover:text-[var(--accent-yellow)] transition-colors">
+              CARD STUDIO
+            </div>
+            <div className="mt-1 font-oxanium text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+              UPLOAD YOUR PHOTO, TEAM LOGO & CUSTOM GP FLAGS · EXPORT 2X PNG
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 border border-[var(--border-sharp)] bg-[var(--bg-darker)] px-3 py-2 font-oxanium text-[10px] font-bold uppercase tracking-[0.2em] text-white transition-colors group-hover:border-[var(--accent-red)] group-hover:text-[var(--accent-red)]">
+            <span className="hidden sm:inline">OPEN STUDIO</span>
+            <ChevronRight size={16} />
+          </div>
+        </div>
+      </button>
     </m.div>
   );
 }
@@ -309,6 +339,7 @@ function App() {
   const isAwardsPage = pathParts[1] === 'awards';
   const isDriverProfilePage = pathParts[1] === 'driver';
   const isWrappedPage = pathParts[1] === 'wrapped';
+  const isCardStudioPage = pathParts[0] === 'card-studio';
   const isSharePage = pathParts[0] === 'share';
   const isHomePage = pathname === '/' || pathname === '';
 
@@ -452,19 +483,36 @@ function App() {
                   <span className="font-oxanium text-xs text-[var(--accent-yellow)] uppercase tracking-wider">Shared Rankings</span>
                 </div>
               )}
+              {isCardStudioPage && (
+                <div className="hidden md:flex items-center gap-2 pl-6 border-l border-[var(--border-color)]">
+                  <span className="font-oxanium text-xs text-[var(--accent-yellow)] uppercase tracking-wider">Card Studio</span>
+                </div>
+              )}
             </div>
 
             {isHomePage ? (
-              <button
-                type="button"
-                onClick={() => setIsCommandOpen(true)}
-                aria-label="Open search"
-                title="Search"
-                className="group flex shrink-0 items-center gap-2 border border-[var(--border-color)] bg-[var(--bg-panel)]/90 px-2.5 py-1.5 text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-red)] hover:text-white"
-              >
-                <Search size={14} className="text-[var(--accent-red)]" aria-hidden="true" />
-                <span className="hidden font-oxanium text-[10px] tracking-[0.16em] uppercase sm:inline">Search</span>
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/card-studio')}
+                  onMouseEnter={preloadCardStudioRoute}
+                  onFocus={preloadCardStudioRoute}
+                  className="group flex shrink-0 items-center gap-2 border border-[var(--border-color)] bg-[var(--bg-panel)]/90 px-2.5 py-1.5 text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-red)] hover:text-white"
+                >
+                  <ImagePlus size={14} className="text-[var(--accent-red)]" aria-hidden="true" />
+                  <span className="hidden font-oxanium text-[10px] tracking-[0.16em] uppercase sm:inline">Card Studio</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsCommandOpen(true)}
+                  aria-label="Open search"
+                  title="Search"
+                  className="group flex shrink-0 items-center gap-2 border border-[var(--border-color)] bg-[var(--bg-panel)]/90 px-2.5 py-1.5 text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-red)] hover:text-white"
+                >
+                  <Search size={14} className="text-[var(--accent-red)]" aria-hidden="true" />
+                  <span className="hidden font-oxanium text-[10px] tracking-[0.16em] uppercase sm:inline">Search</span>
+                </button>
+              </div>
             ) : (
               <button
                 type="button"
@@ -626,6 +674,14 @@ function App() {
                 )}
               />
               <Route
+                path="/card-studio"
+                element={(
+                  <Suspense fallback={<ResultsRouteFallback />}>
+                    <CardStudioRoute />
+                  </Suspense>
+                )}
+              />
+              <Route
                 path="/share/:id"
                 element={(
                   <Suspense fallback={<ResultsRouteFallback />}>
@@ -692,6 +748,10 @@ function App() {
                 <Link to={`/${new Date().getFullYear()}/teammate-wars`} className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 group">
                   <span className="w-1 h-1 bg-[var(--text-muted)] group-hover:bg-[var(--accent-red)] transition-colors" />
                   Teammate Wars
+                </Link>
+                <Link to="/card-studio" className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 group">
+                  <span className="w-1 h-1 bg-[var(--text-muted)] group-hover:bg-[var(--accent-red)] transition-colors" />
+                  Card Studio
                 </Link>
                 <button
                   type="button"

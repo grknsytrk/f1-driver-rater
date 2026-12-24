@@ -107,6 +107,17 @@ export function buildInstantCommandItems(currentSeason: string | null): CommandS
 
     const pages: CommandSearchItem[] = [
         {
+            id: 'page:card-studio',
+            kind: 'pages',
+            title: 'Card Studio',
+            subtitle: 'Custom Race & Qualifying Season Card Maker',
+            to: '/card-studio',
+            accentColor: '#e10600',
+            badge: 'TOOL',
+            keywords: ['card', 'studio', 'maker', 'custom', 'career', 'my team', 'png', 'generator', 'graphic'],
+            priority: 94,
+        },
+        {
             id: 'page:races',
             kind: 'pages',
             title: 'Races Calendar',
