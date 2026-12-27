@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-27T10:53:19.615Z",
+  "generatedAt": "2026-12-27T21:46:03.563Z",
   "seasons": {
     "2018": {
       "season": "2018",
@@ -71,8 +71,8 @@
       "isArchived": false,
       "lastCompletedRound": 23,
       "totalRounds": 23,
-      "generatedAt": "2026-12-27T10:53:19.594Z",
-      "bundleUrl": "/data/seasons/2026.json?v=2026-12-27T10%3A53%3A19.594Z"
+      "generatedAt": "2026-12-27T21:46:03.535Z",
+      "bundleUrl": "/data/seasons/2026.json?v=2026-12-27T21%3A46%3A03.535Z"
     }
   }
 }
