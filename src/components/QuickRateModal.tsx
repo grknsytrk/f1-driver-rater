@@ -79,34 +79,36 @@ const QuickRateDriverRow = memo(function QuickRateDriverRow({
                     : 'bg-[var(--bg-panel)] hover:bg-[var(--bg-panel-hover)]'
             }`}
         >
-            <div className="flex items-center gap-0">
-                <div className="h-10 w-10 flex-shrink-0 border border-[var(--border-color)] bg-[var(--bg-darker)] text-[var(--text-secondary)] md:h-12 md:w-14">
-                    <div className="flex h-full flex-col items-center justify-center">
-                        <span className="mb-0.5 hidden font-oxanium text-[8px] leading-none md:block md:text-[10px]">POS</span>
-                        <span className="font-display text-base leading-none text-white md:text-xl">{driver.position}</span>
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-0">
+                <div className="flex items-center gap-0 min-w-0 flex-1">
+                    <div className="h-10 w-10 flex-shrink-0 border border-[var(--border-color)] bg-[var(--bg-darker)] text-[var(--text-secondary)] md:h-12 md:w-14">
+                        <div className="flex h-full flex-col items-center justify-center">
+                            <span className="mb-0.5 hidden font-oxanium text-[8px] leading-none md:block md:text-[10px]">POS</span>
+                            <span className="font-display text-base leading-none text-white md:text-xl">{driver.position}</span>
+                        </div>
+                    </div>
+
+                    <div className="flex h-10 min-w-0 flex-1 items-center md:h-12">
+                        <div className="h-full w-1 flex-shrink-0" style={{ backgroundColor: teamColor }} />
+                        <div className="min-w-0 flex-1 pl-2 md:pl-3">
+                            <h3 className="truncate font-display text-sm leading-none text-white uppercase md:text-lg">
+                                <DriverProfileLink
+                                    season={season}
+                                    driverId={driver.driverId}
+                                    title={`View ${driver.driverName} profile`}
+                                    className="hover:text-[var(--accent-yellow)] transition-colors"
+                                >
+                                    {driver.driverName}
+                                </DriverProfileLink>
+                            </h3>
+                            <p className="mt-0.5 truncate font-oxanium text-[9px] uppercase tracking-wide text-[var(--text-muted)] md:mt-1 md:text-[10px]">
+                                {driver.constructorName}
+                            </p>
+                        </div>
                     </div>
                 </div>
 
-                <div className="flex h-10 min-w-0 flex-1 items-center md:h-12">
-                    <div className="h-full w-1 flex-shrink-0" style={{ backgroundColor: teamColor }} />
-                    <div className="min-w-0 flex-1 pl-2 md:pl-3">
-                        <h3 className="truncate font-display text-sm leading-none text-white uppercase md:text-lg">
-                            <DriverProfileLink
-                                season={season}
-                                driverId={driver.driverId}
-                                title={`View ${driver.driverName} profile`}
-                                className="hover:text-[var(--accent-yellow)] transition-colors"
-                            >
-                                {driver.driverName}
-                            </DriverProfileLink>
-                        </h3>
-                        <p className="mt-0.5 truncate font-oxanium text-[9px] uppercase tracking-wide text-[var(--text-muted)] md:mt-1 md:text-[10px]">
-                            {driver.constructorName}
-                        </p>
-                    </div>
-                </div>
-
-                <div className="ml-auto flex flex-shrink-0 items-center gap-2 pr-2 md:gap-4">
+                <div className="flex flex-shrink-0 items-center justify-start gap-4 pl-12 sm:ml-auto sm:justify-end sm:gap-2 sm:pl-0 sm:pr-2 md:gap-4">
                     <div className="flex h-10 min-w-[40px] flex-col items-center justify-center md:h-12 md:min-w-[50px]">
                         <span className="mb-0.5 font-oxanium text-[7px] leading-none text-[var(--text-muted)] md:text-[9px]">
                             PTS
@@ -145,9 +147,16 @@ const QuickRateDriverRow = memo(function QuickRateDriverRow({
                 </div>
             </div>
 
-            <div className="flex w-full items-center gap-3 overflow-hidden md:gap-4">
-                <div className="w-20 flex-shrink-0 md:w-24">
+            <div className="flex w-full flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3 md:gap-4">
+                <div className="flex items-center justify-between sm:w-20 sm:flex-shrink-0 md:w-24">
                     <PersonalRatingValue value={displayRating} season />
+                    <div className="sm:hidden">
+                        <CommunityValue
+                            rating={communityRating}
+                            status={communityStatus}
+                            label="COMMUNITY SEASON AVG"
+                        />
+                    </div>
                 </div>
                 <RatingSegments
                     driverName={driver.driverName}
@@ -156,11 +165,13 @@ const QuickRateDriverRow = memo(function QuickRateDriverRow({
                     onHoverChange={setHoveredVal}
                     onSelect={handleSelect}
                 />
-                <CommunityValue
-                    rating={communityRating}
-                    status={communityStatus}
-                    label="COMMUNITY SEASON AVG"
-                />
+                <div className="hidden sm:block">
+                    <CommunityValue
+                        rating={communityRating}
+                        status={communityStatus}
+                        label="COMMUNITY SEASON AVG"
+                    />
+                </div>
             </div>
         </div>
     );
@@ -374,39 +385,39 @@ export function QuickRateModal({ season, onClose }: QuickRateModalProps) {
             subtitle="Rate all drivers based on season performance"
             onClose={handleClose}
             footer={(
-                <div className="z-20 flex flex-col gap-3 border-t border-[var(--border-color)] bg-[var(--bg-panel)] p-4 md:flex-row md:items-center md:justify-between md:gap-0">
+                <div className="z-20 flex items-center justify-between gap-2 border-t border-[var(--border-color)] bg-[var(--bg-panel)] p-3 md:p-4">
                     <button
                         onClick={handleClearAll}
                         disabled={loading}
-                        className="flex items-center justify-center gap-2 border border-[var(--border-color)] px-4 py-3 font-oxanium text-xs font-bold tracking-widest text-[var(--text-muted)] uppercase transition-all hover:border-[var(--accent-red)] hover:bg-[var(--accent-red)]/10 hover:text-[var(--accent-red)] disabled:opacity-50 md:py-2"
+                        aria-label="Clear all ratings"
+                        title="Clear all ratings"
+                        className="flex items-center justify-center gap-2 border border-[var(--border-color)] px-3 py-2.5 md:px-4 md:py-2 font-oxanium text-xs font-bold leading-none tracking-widest text-[var(--text-muted)] uppercase transition-all hover:border-[var(--accent-red)] hover:bg-[var(--accent-red)]/10 hover:text-[var(--accent-red)] disabled:opacity-50"
                     >
-                        <RotateCcw size={14} />
-                        CLEAR ALL
+                        <RotateCcw size={14} className="shrink-0" />
+                        <span className="hidden sm:inline">CLEAR ALL</span>
                     </button>
 
-                    <div className="flex flex-col-reverse items-stretch gap-2 md:flex-row md:items-center md:gap-4">
-                        <span className="font-oxanium text-[10px] tracking-widest text-[var(--text-muted)] uppercase">
+                    <div className="flex flex-1 items-center justify-end gap-2 md:flex-initial md:gap-4">
+                        <span className="hidden md:inline font-oxanium text-[10px] tracking-widest text-[var(--text-muted)] uppercase">
                             Auto-saved locally · cloud sync in background
                         </span>
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={undo}
-                                disabled={!canUndo}
-                                aria-label="Undo last rating change"
-                                title={lastUndoLabel ? `Undo: ${lastUndoLabel} (Ctrl+Z)` : 'Undo (Ctrl+Z)'}
-                                className="flex flex-1 items-center justify-center gap-1.5 border border-[var(--border-color)] px-4 py-3 font-oxanium text-xs font-bold tracking-widest text-[var(--text-secondary)] uppercase transition-colors hover:border-white hover:text-white disabled:cursor-not-allowed disabled:opacity-35 md:flex-initial md:py-2"
-                            >
-                                <Undo2 size={14} />
-                                UNDO
-                            </button>
-                            <button
-                                onClick={handleClose}
-                                className="flex-1 border border-[var(--border-color)] px-6 py-3 font-oxanium text-xs font-bold tracking-widest text-[var(--text-secondary)] uppercase transition-colors hover:border-[var(--accent-yellow)] hover:text-white md:flex-initial md:py-2"
-                            >
-                                CLOSE
-                            </button>
-                        </div>
+                        <button
+                            type="button"
+                            onClick={undo}
+                            disabled={!canUndo}
+                            aria-label="Undo last rating change"
+                            title={lastUndoLabel ? `Undo: ${lastUndoLabel} (Ctrl+Z)` : 'Undo (Ctrl+Z)'}
+                            className="flex flex-1 items-center justify-center gap-1.5 border border-[var(--border-color)] px-3 py-2.5 md:px-4 md:py-2 font-oxanium text-xs font-bold leading-none tracking-widest text-[var(--text-secondary)] uppercase transition-colors hover:border-white hover:text-white disabled:cursor-not-allowed disabled:opacity-35 md:flex-initial"
+                        >
+                            <Undo2 size={14} className="shrink-0" />
+                            <span>UNDO</span>
+                        </button>
+                        <button
+                            onClick={handleClose}
+                            className="flex-1 flex items-center justify-center border border-[var(--border-color)] px-4 py-2.5 md:px-6 md:py-2 font-oxanium text-xs font-bold leading-none tracking-widest text-[var(--text-secondary)] uppercase transition-colors hover:border-[var(--accent-yellow)] hover:text-white md:flex-initial"
+                        >
+                            CLOSE
+                        </button>
                     </div>
                 </div>
             )}

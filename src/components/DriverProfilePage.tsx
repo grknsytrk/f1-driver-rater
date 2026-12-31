@@ -640,26 +640,26 @@ export function DriverProfilePage({
                         type="button"
                         aria-pressed={activeMode === 'personal'}
                         onClick={() => setUserSelectedMode('personal')}
-                        className={`flex items-center justify-center gap-1.5 px-3 md:px-4 py-1.5 font-display text-[10px] md:text-xs uppercase tracking-wider transition-colors ${
+                        className={`flex items-center justify-center gap-1.5 px-3 md:px-4 py-2 md:py-1.5 font-display text-[10px] md:text-xs leading-none uppercase tracking-wider transition-colors ${
                             activeMode === 'personal'
                                 ? 'bg-[var(--accent-red)] text-white'
                                 : 'text-[var(--text-secondary)] hover:text-white'
                         }`}
                     >
-                        <User size={13} className="hidden md:inline-block" />
+                        <User size={13} className="hidden md:inline-block shrink-0" />
                         <span>MY RATINGS</span>
                     </button>
                     <button
                         type="button"
                         aria-pressed={activeMode === 'community'}
                         onClick={() => setUserSelectedMode('community')}
-                        className={`flex items-center justify-center gap-1.5 px-3 md:px-4 py-1.5 font-display text-[10px] md:text-xs uppercase tracking-wider transition-colors ${
+                        className={`flex items-center justify-center gap-1.5 px-3 md:px-4 py-2 md:py-1.5 font-display text-[10px] md:text-xs leading-none uppercase tracking-wider transition-colors ${
                             activeMode === 'community'
                                 ? 'bg-[var(--accent-yellow)] text-black'
                                 : 'text-[var(--text-secondary)] hover:text-white'
                         }`}
                     >
-                        <Users size={13} className="hidden md:inline-block" />
+                        <Users size={13} className="hidden md:inline-block shrink-0" />
                         <span>COMMUNITY</span>
                     </button>
                 </div>

@@ -7,6 +7,7 @@ import { RaceList } from './components/RaceList';
 import { SitePolicyModal } from './components/SitePolicy';
 import { DeveloperCredit } from './components/DeveloperCredit';
 import { CommandPalette } from './components/CommandPalette';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { NotFoundPage } from './components/NotFoundPage';
 import { SEOHead } from './components/SEOHead';
@@ -140,7 +141,7 @@ function SeasonPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.1 }}
-          className="font-display text-5xl md:text-6xl text-white mb-4 uppercase tracking-tight leading-none"
+          className="font-display text-3xl sm:text-5xl md:text-6xl text-white mb-4 uppercase tracking-tight leading-none"
         >
           F1 Driver <span className="text-transparent bg-clip-text bg-gradient-to-b from-white to-[#666]">Rating</span>
         </m.h1>
@@ -149,7 +150,7 @@ function SeasonPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2 }}
-          className="font-ui text-[var(--text-secondary)] text-lg max-w-xl mx-auto tracking-wide"
+          className="font-ui text-[var(--text-secondary)] text-sm sm:text-lg max-w-xl mx-auto tracking-wide"
         >
           Rate every F1 driver race-by-race with your own F1 driver rater and rating tracker. Build season rankings, compare teammates head-to-head, and see who really is the best on the grid.
         </m.p>
@@ -183,9 +184,9 @@ function SeasonPage() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 border border-[var(--border-sharp)] bg-[var(--bg-darker)] px-3 py-2 font-oxanium text-[10px] font-bold uppercase tracking-[0.2em] text-white transition-colors group-hover:border-[var(--accent-red)] group-hover:text-[var(--accent-red)]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 border border-[var(--border-sharp)] bg-[var(--bg-darker)] sm:h-auto sm:w-auto sm:px-3 sm:py-2 font-oxanium text-[10px] font-bold uppercase tracking-[0.2em] text-white transition-colors group-hover:border-[var(--accent-red)] group-hover:text-[var(--accent-red)]">
             <span className="hidden sm:inline">OPEN STUDIO</span>
-            <ChevronRight size={16} />
+            <ChevronRight size={16} className="shrink-0" />
           </div>
         </div>
       </button>
@@ -343,11 +344,16 @@ function App() {
   const isSharePage = pathParts[0] === 'share';
   const isHomePage = pathname === '/' || pathname === '';
 
+  const latestSeason = String(Math.max(2026, new Date().getUTCFullYear()));
+  const popularSeasons = Array.from(
+    { length: Number(latestSeason) - 2018 + 1 },
+    (_, i) => Number(latestSeason) - i,
+  );
   const showResultsButton = Boolean(currentSeason);
   const showSeasonActions = Boolean(
     currentSeason && !isResultsPage && !isQuickRatePage && !isRacePage && !isTeammateWarsPage && !isStandingsPage && !isAwardsPage && !isDriverProfilePage && !isWrappedPage
   );
-  const mobileActionGridClass = showResultsButton ? 'grid-cols-5' : 'grid-cols-4';
+  const showMobileBottomNav = !isRacePage && !isQuickRatePage && !isWrappedPage;
 
   function primeRoute(preload: () => void) {
     return {
@@ -387,13 +393,7 @@ function App() {
     <div className="min-h-screen flex flex-col">
       {/* Header - Frosted Glass */}
       <header className="sticky top-0 z-40 border-b border-white/5 bg-gradient-to-b from-[var(--bg-main)]/90 to-[var(--bg-main)]/75 backdrop-blur-md [transform:translateZ(0)] shadow-[0_4px_30px_rgba(0,0,0,0.3)]">
-        <div
-          className={`max-w-6xl mx-auto px-4 ${
-            showSeasonActions
-              ? 'py-3 md:h-16 flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-0'
-              : 'h-16 flex items-center justify-between'
-          }`}
-        >
+        <div className="max-w-6xl mx-auto px-4 h-14 md:h-16 flex items-center justify-between gap-3">
           <div className="flex items-center justify-between gap-3 min-w-0 w-full md:w-auto md:flex-1">
             <div className="flex items-center gap-3 md:gap-6 min-w-0">
               {!isHomePage && (
@@ -401,9 +401,9 @@ function App() {
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   onClick={handleBack}
-                  className="h-8 w-8 flex items-center justify-center border border-[var(--border-color)] hover:border-[var(--accent-red)] hover:bg-[var(--accent-red)]/10 transition-colors flex-shrink-0"
+                  className="h-9 w-9 md:h-8 md:w-8 flex items-center justify-center border border-[var(--border-color)] hover:border-[var(--accent-red)] hover:bg-[var(--accent-red)]/10 transition-colors flex-shrink-0"
                 >
-                  <ChevronLeft size={20} className="text-white" />
+                  <ChevronLeft size={20} className="shrink-0 text-white" />
                 </m.button>
               )}
 
@@ -416,10 +416,14 @@ function App() {
                   alt="F1 Rating"
                   className="w-8 h-8 object-cover flex-shrink-0"
                 />
-                {!showSeasonActions && (
+                {!showSeasonActions ? (
                   <h1 className="font-display text-2xl leading-[0.9] text-white tracking-tight truncate">
                     F1 RATING
                   </h1>
+                ) : (
+                  <span className="font-display text-lg text-white tracking-tight md:hidden">
+                    {currentSeason}
+                  </span>
                 )}
               </div>
 
@@ -497,40 +501,64 @@ function App() {
                   onClick={() => navigate('/card-studio')}
                   onMouseEnter={preloadCardStudioRoute}
                   onFocus={preloadCardStudioRoute}
-                  className="group flex shrink-0 items-center gap-2 border border-[var(--border-color)] bg-[var(--bg-panel)]/90 px-2.5 py-1.5 text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-red)] hover:text-white"
+                  aria-label="Open Card Studio"
+                  title="Card Studio"
+                  className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 border border-[var(--border-color)] bg-[var(--bg-panel)]/90 text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-red)] hover:text-white sm:h-auto sm:w-auto sm:px-3 sm:py-1.5"
                 >
-                  <ImagePlus size={14} className="text-[var(--accent-red)]" aria-hidden="true" />
-                  <span className="hidden font-oxanium text-[10px] tracking-[0.16em] uppercase sm:inline">Card Studio</span>
+                  <ImagePlus size={15} className="shrink-0 text-[var(--accent-red)]" aria-hidden="true" />
+                  <span className="hidden font-oxanium text-[10px] leading-none tracking-[0.16em] uppercase sm:inline">Card Studio</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsCommandOpen(true)}
                   aria-label="Open search"
                   title="Search"
-                  className="group flex shrink-0 items-center gap-2 border border-[var(--border-color)] bg-[var(--bg-panel)]/90 px-2.5 py-1.5 text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-red)] hover:text-white"
+                  className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 border border-[var(--border-color)] bg-[var(--bg-panel)]/90 text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-red)] hover:text-white sm:h-auto sm:w-auto sm:px-3 sm:py-1.5"
                 >
-                  <Search size={14} className="text-[var(--accent-red)]" aria-hidden="true" />
-                  <span className="hidden font-oxanium text-[10px] tracking-[0.16em] uppercase sm:inline">Search</span>
+                  <Search size={15} className="shrink-0 text-[var(--accent-red)]" aria-hidden="true" />
+                  <span className="hidden font-oxanium text-[10px] leading-none tracking-[0.16em] uppercase sm:inline">Search</span>
                 </button>
               </div>
             ) : (
+              <div className="flex shrink-0 items-center gap-2 md:hidden">
+                {showSeasonActions && currentSeason && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/${currentSeason}/quick-rate`)}
+                    aria-label="Quick Rate"
+                    title="Quick Rate"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center border border-[var(--accent-yellow)]/40 bg-[var(--accent-yellow)]/10 text-[var(--accent-yellow)] transition-colors hover:border-[var(--accent-yellow)]"
+                  >
+                    <Zap size={16} className="shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsCommandOpen(true)}
+                  aria-label="Open search"
+                  title="Search"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center border border-[var(--border-color)] bg-[var(--bg-panel)] text-[var(--accent-red)] transition-colors hover:border-[var(--accent-red)]"
+                >
+                  <Search size={16} className="shrink-0" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+            {!isHomePage && !showSeasonActions && (
               <button
                 type="button"
                 onClick={() => setIsCommandOpen(true)}
                 aria-label="Open search"
                 title="Search"
-                className={`h-8 w-8 shrink-0 items-center justify-center border border-[var(--border-color)] bg-[var(--bg-panel)] text-[var(--accent-red)] transition-colors hover:border-[var(--accent-red)] ${
-                  showSeasonActions ? 'flex md:hidden' : 'flex'
-                }`}
+                className="hidden md:flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--border-color)] bg-[var(--bg-panel)] text-[var(--accent-red)] transition-colors hover:border-[var(--accent-red)]"
               >
-                <Search size={16} aria-hidden="true" />
+                <Search size={16} className="shrink-0" aria-hidden="true" />
               </button>
             )}
           </div>
 
-          {/* Actions - only show on races list page */}
+          {/* Actions - desktop only on races list page (mobile uses MobileBottomNav) */}
           {showSeasonActions && (
-            <div className={`grid ${mobileActionGridClass} w-full gap-2 md:flex md:w-auto md:items-center md:gap-3 md:justify-end`}>
+            <div className="hidden md:flex md:w-auto md:items-center md:gap-3 md:justify-end">
               {/* Standings Button */}
               <m.button
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -603,7 +631,7 @@ function App() {
       </header>
 
       {/* Main Content - flex-1 pushes footer to bottom */}
-      <main className="flex-1 max-w-6xl mx-auto px-4 py-8 w-full">
+      <main className={`flex-1 max-w-6xl mx-auto px-4 py-8 w-full ${showMobileBottomNav ? 'pb-24 md:pb-8' : ''}`}>
         <ErrorBoundary resetKey={location.pathname}>
           <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
             <Routes location={location} key={location.pathname}>
@@ -732,31 +760,31 @@ function App() {
               <h3 className="font-oxanium text-[10px] text-[var(--accent-red)] uppercase tracking-[0.2em] mb-4 border-b border-[var(--border-color)] pb-2">
                 Quick Links
               </h3>
-              <nav className="flex flex-col gap-2" aria-label="Footer navigation">
-                <Link to="/" className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 group">
+              <nav className="flex flex-col gap-0.5 sm:gap-2" aria-label="Footer navigation">
+                <Link to="/" className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 py-1.5 sm:py-0 group">
                   <span className="w-1 h-1 bg-[var(--text-muted)] group-hover:bg-[var(--accent-red)] transition-colors" />
                   All Seasons
                 </Link>
-                <Link to={`/${new Date().getFullYear()}`} className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 group">
+                <Link to={`/${latestSeason}`} className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 py-1.5 sm:py-0 group">
                   <span className="w-1 h-1 bg-[var(--text-muted)] group-hover:bg-[var(--accent-red)] transition-colors" />
-                  {new Date().getFullYear()} Season
+                  {latestSeason} Season
                 </Link>
-                <Link to={`/${new Date().getFullYear()}/standings`} className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 group">
+                <Link to={`/${latestSeason}/standings`} className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 py-1.5 sm:py-0 group">
                   <span className="w-1 h-1 bg-[var(--text-muted)] group-hover:bg-[var(--accent-red)] transition-colors" />
                   Standings
                 </Link>
-                <Link to={`/${new Date().getFullYear()}/teammate-wars`} className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 group">
+                <Link to={`/${latestSeason}/teammate-wars`} className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 py-1.5 sm:py-0 group">
                   <span className="w-1 h-1 bg-[var(--text-muted)] group-hover:bg-[var(--accent-red)] transition-colors" />
                   Teammate Wars
                 </Link>
-                <Link to="/card-studio" className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 group">
+                <Link to="/card-studio" className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 py-1.5 sm:py-0 group">
                   <span className="w-1 h-1 bg-[var(--text-muted)] group-hover:bg-[var(--accent-red)] transition-colors" />
                   Card Studio
                 </Link>
                 <button
                   type="button"
                   onClick={() => setSitePolicyOpen(true)}
-                  className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 group text-left"
+                  className="font-ui text-xs text-[var(--text-secondary)] hover:text-white hover:translate-x-1 transition-all inline-flex items-center gap-2 py-1.5 sm:py-0 group text-left"
                 >
                   <span className="w-1 h-1 bg-[var(--text-muted)] group-hover:bg-[var(--accent-red)] transition-colors" />
                   Site Policy
@@ -770,12 +798,12 @@ function App() {
                 Popular Seasons
               </h3>
               <nav className="flex flex-wrap gap-2" aria-label="Season links">
-                {[2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018].map(year => (
+                {popularSeasons.map(year => (
                   <Link
                     key={year}
                     to={`/${year}`}
                     className={`font-oxanium text-xs px-3 py-1.5 border transition-all ${
-                      year === new Date().getFullYear()
+                      year === Number(latestSeason)
                         ? 'border-[var(--accent-red)]/40 text-[var(--accent-red)] hover:bg-[var(--accent-red)]/10'
                         : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--text-secondary)] hover:text-white'
                     }`}
@@ -803,6 +831,13 @@ function App() {
           </div>
         </div>
       </footer>
+      {showMobileBottomNav && (
+        <MobileBottomNav
+          currentSeason={currentSeason}
+          latestSeason={latestSeason}
+          onOpenSearch={() => setIsCommandOpen(true)}
+        />
+      )}
       <CommandPalette
         isOpen={isCommandOpen}
         onClose={() => setIsCommandOpen(false)}

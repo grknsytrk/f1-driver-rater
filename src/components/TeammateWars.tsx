@@ -573,32 +573,32 @@ export function TeammateWars({ season, onSelectDriver }: TeammateWarsProps) {
                     <m.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        className="mt-6 flex gap-2 justify-center hide-on-export"
+                        className="mt-6 grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-center hide-on-export"
                     >
                         <button
                             onClick={handleGenerateCard}
                             disabled={generatingCard}
-                            className="inline-flex items-center justify-center gap-2 px-6 py-2 bg-[var(--bg-panel)] hover:bg-[var(--bg-panel-hover)] border border-[var(--border-color)] hover:border-white text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="inline-flex items-center justify-center gap-2 whitespace-nowrap px-3.5 sm:px-6 py-2.5 sm:py-2 bg-[var(--bg-panel)] hover:bg-[var(--bg-panel-hover)] border border-[var(--border-color)] hover:border-white text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            {generatingCard ? <Loader2 size={16} className="animate-spin" /> : <ImageDown size={16} />}
-                            <span className="font-display text-sm uppercase tracking-wider">
+                            {generatingCard ? <Loader2 size={15} className="shrink-0 animate-spin" /> : <ImageDown size={15} className="shrink-0" />}
+                            <span className="font-display text-xs sm:text-sm leading-none uppercase tracking-wider">
                                 {generatingCard ? 'GENERATING...' : 'GENERATE CARD'}
                             </span>
                         </button>
                         <button
                             onClick={handleShare}
-                            className="inline-flex items-center justify-center gap-2 px-6 py-2 bg-zinc-800 hover:bg-zinc-700 border border-[var(--border-color)] text-white transition-colors"
+                            className="inline-flex items-center justify-center gap-2 whitespace-nowrap px-3.5 sm:px-6 py-2.5 sm:py-2 bg-zinc-800 hover:bg-zinc-700 border border-[var(--border-color)] text-white transition-colors"
                         >
-                            <Share2 size={16} />
-                            <span className="font-display text-sm uppercase tracking-wider">SHARE</span>
+                            <Share2 size={15} className="shrink-0" />
+                            <span className="font-display text-xs sm:text-sm leading-none uppercase tracking-wider">SHARE</span>
                         </button>
                         <button
                             onClick={() => exportAsImage(exportContainerRef, { fileName: `f1-${season}-teammate-wars.png` })}
                             disabled={isExporting}
-                            className="inline-flex items-center justify-center gap-2 px-6 py-2 bg-[var(--accent-red)] hover:bg-red-700 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 whitespace-nowrap px-3.5 sm:px-6 py-2.5 sm:py-2 bg-[var(--accent-red)] hover:bg-red-700 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-                            <span className="font-display text-sm uppercase tracking-wider">
+                            {isExporting ? <Loader2 size={15} className="shrink-0 animate-spin" /> : <Download size={15} className="shrink-0" />}
+                            <span className="font-display text-xs sm:text-sm leading-none uppercase tracking-wider">
                                 {isExporting ? 'EXPORTING...' : 'SAVE IMAGE'}
                             </span>
                         </button>

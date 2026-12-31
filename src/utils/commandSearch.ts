@@ -1,17 +1,16 @@
 import { getStaticSeasonBundle, type CompactSeasonBundle } from '../api/staticSeasonData';
 import { getTeamColor } from '../types';
 
-export const COMMAND_SEARCH_SEASONS = [
-    '2026',
-    '2025',
-    '2024',
-    '2023',
-    '2022',
-    '2021',
-    '2020',
-    '2019',
-    '2018',
-] as const;
+function buildCommandSearchSeasons(): string[] {
+    const maxYear = Math.max(2026, new Date().getUTCFullYear());
+    const years: string[] = [];
+    for (let year = maxYear; year >= 2018; year -= 1) {
+        years.push(String(year));
+    }
+    return years;
+}
+
+export const COMMAND_SEARCH_SEASONS = buildCommandSearchSeasons();
 
 export const DEFAULT_ACTIVE_SEASON = '2026';
 

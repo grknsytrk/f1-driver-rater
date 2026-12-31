@@ -137,9 +137,10 @@ export const RatingSegments = memo(function RatingSegments({
     }
 
     return (
-        <div className="min-w-0 flex-1 overflow-x-auto scrollbar-hide md:overflow-visible">
+        <div className="min-w-0 flex-1 overflow-visible">
             <div
                 ref={trackRef}
+                data-rating-track="true"
                 data-scrubbing={isScrubbing ? 'true' : undefined}
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
@@ -150,7 +151,7 @@ export const RatingSegments = memo(function RatingSegments({
                         onHoverChange(null);
                     }
                 }}
-                className={`flex w-max gap-[2px] py-1 touch-pan-y select-none ${isScrubbing ? 'rounded-sm ring-1 ring-white/40' : ''}`}
+                className={`grid w-full grid-cols-[repeat(20,minmax(0,1fr))] gap-[2px] py-1 touch-pan-y select-none md:flex md:w-max ${isScrubbing ? 'rounded-sm ring-1 ring-white/40' : ''}`}
             >
                 {SEGMENT_INDICES.map((index) => {
                     const val = (index + 1) * 0.5;
@@ -168,7 +169,7 @@ export const RatingSegments = memo(function RatingSegments({
                             onBlur={() => onHoverChange(null)}
                             onMouseEnter={() => onHoverChange(val)}
                             onClick={() => handleSegmentClick(val)}
-                            className="relative h-7 w-4 flex-shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 md:h-10 md:w-5"
+                            className="relative h-9 w-full min-w-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 md:h-10 md:w-5 md:flex-shrink-0"
                         >
                             <div
                                 className="h-full w-full rounded-sm transition-transform duration-75"

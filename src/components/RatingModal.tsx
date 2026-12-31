@@ -172,9 +172,16 @@ const RatingDriverRow = memo(function RatingDriverRow({
                 </div>
             </div>
 
-            <div className="flex w-full items-center gap-3 overflow-hidden md:gap-4">
-                <div className="w-16 flex-shrink-0 md:w-20">
+            <div className="flex w-full flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3 md:gap-4">
+                <div className="flex items-center justify-between sm:w-16 sm:flex-shrink-0 md:w-20">
                     <PersonalRatingValue value={displayRating} />
+                    <div className="sm:hidden">
+                        <CommunityValue
+                            rating={communityRating}
+                            status={communityStatus}
+                            label="COMMUNITY AVG"
+                        />
+                    </div>
                 </div>
                 <RatingSegments
                     driverName={driver.driverName}
@@ -183,11 +190,13 @@ const RatingDriverRow = memo(function RatingDriverRow({
                     onHoverChange={setHoveredVal}
                     onSelect={handleSelect}
                 />
-                <CommunityValue
-                    rating={communityRating}
-                    status={communityStatus}
-                    label="COMMUNITY AVG"
-                />
+                <div className="hidden sm:block">
+                    <CommunityValue
+                        rating={communityRating}
+                        status={communityStatus}
+                        label="COMMUNITY AVG"
+                    />
+                </div>
             </div>
         </div>
     );

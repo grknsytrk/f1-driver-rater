@@ -53,7 +53,7 @@ describe('RatingSegments pointer scrubbing', () => {
             );
         });
 
-        const track = container.querySelector<HTMLDivElement>('div.w-max')!;
+        const track = container.querySelector<HTMLDivElement>('[data-rating-track="true"]')!;
         expect(track).not.toBeNull();
         vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({
             left: 0,
@@ -110,7 +110,7 @@ describe('RatingSegments pointer scrubbing', () => {
             );
         });
 
-        const track = container.querySelector<HTMLDivElement>('div.w-max')!;
+        const track = container.querySelector<HTMLDivElement>('[data-rating-track="true"]')!;
         vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({
             left: 0,
             right: 200,

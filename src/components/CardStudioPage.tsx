@@ -212,7 +212,7 @@ export function CardStudioPage() {
         [draft.races, draft.mode, draft.showSprints],
     );
     const cardHeight = getSeasonCardHeight(cardRaces.length);
-    const maxPreviewHeight = Math.max(380, viewportHeight - 185);
+    const maxPreviewHeight = Math.max(360, viewportHeight - 230);
     const previewScale = Math.min(previewWidth / ART_WIDTH, maxPreviewHeight / cardHeight);
     const scaledWidth = Math.round(ART_WIDTH * previewScale);
     const scaledHeight = Math.round(cardHeight * previewScale);
@@ -517,7 +517,7 @@ export function CardStudioPage() {
     const renderRaceRow = (race: CardStudioRace, index: number) => (
         <div
             key={race.id}
-            className={`group relative flex items-center gap-1.5 border p-1.5 transition-colors ${
+            className={`group relative flex min-w-0 items-center gap-1.5 border p-2 sm:p-1.5 transition-colors ${
                 focusedRaceIndex === index
                     ? 'border-[var(--accent-red)]/60 bg-[var(--bg-darker)]'
                     : 'border-[var(--border-color)] bg-[var(--bg-darker)]'
@@ -535,7 +535,7 @@ export function CardStudioPage() {
             >
                 <CountryFlag country={race.countryCode} size="sm" className="!h-6 !w-9 !rounded-none !border-0" />
                 <span className="absolute bottom-0 right-0 flex h-3 w-3 items-center justify-center bg-black/80 text-white">
-                    <ChevronDown size={8} />
+                    <ChevronDown size={8} className="shrink-0" />
                 </span>
             </button>
 
@@ -565,7 +565,7 @@ export function CardStudioPage() {
                 onKeyDown={e => handleResultKeyDown(index, e)}
                 placeholder="-"
                 aria-label={`Round ${index + 1} result`}
-                className="w-12 flex-1 border border-[var(--border-color)] bg-[var(--bg-panel)] px-1.5 py-1 text-center font-display text-xs uppercase text-white placeholder:text-[var(--text-muted)] focus:border-[var(--accent-red)] focus:outline-none"
+                className="min-w-0 flex-1 border border-[var(--border-color)] bg-[var(--bg-panel)] px-1.5 py-1.5 sm:py-1 text-center font-display text-xs uppercase text-white placeholder:text-[var(--text-muted)] focus:border-[var(--accent-red)] focus:outline-none"
             />
 
             {draft.mode === 'race' && draft.showSprints && (
@@ -576,37 +576,40 @@ export function CardStudioPage() {
                     placeholder="SP"
                     title="Sprint finish position"
                     aria-label={`Round ${index + 1} sprint result`}
-                    className="w-10 shrink-0 border border-[var(--border-color)] bg-[var(--bg-panel)] px-1 py-1 text-center font-oxanium text-[11px] uppercase text-[var(--accent-yellow)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-yellow)] focus:outline-none"
+                    className="w-10 shrink-0 border border-[var(--border-color)] bg-[var(--bg-panel)] px-1 py-1.5 sm:py-1 text-center font-oxanium text-[11px] uppercase text-[var(--accent-yellow)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-yellow)] focus:outline-none"
                 />
             )}
 
-            <div className="flex shrink-0 items-center gap-0.5 opacity-35 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+            <div className="flex shrink-0 items-center gap-0.5 opacity-75 transition-opacity sm:opacity-35 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
                 <button
                     type="button"
                     onClick={() => handleMoveRace(index, -1)}
                     disabled={index === 0}
                     title="Move up"
-                    className="p-0.5 text-[var(--text-muted)] hover:text-white disabled:opacity-25"
+                    aria-label={`Move round ${index + 1} up`}
+                    className="flex h-7 w-7 sm:h-5 sm:w-5 items-center justify-center text-[var(--text-muted)] hover:text-white disabled:opacity-25"
                 >
-                    <ArrowUp size={11} />
+                    <ArrowUp size={12} className="shrink-0" />
                 </button>
                 <button
                     type="button"
                     onClick={() => handleMoveRace(index, 1)}
                     disabled={index === draft.races.length - 1}
                     title="Move down"
-                    className="p-0.5 text-[var(--text-muted)] hover:text-white disabled:opacity-25"
+                    aria-label={`Move round ${index + 1} down`}
+                    className="flex h-7 w-7 sm:h-5 sm:w-5 items-center justify-center text-[var(--text-muted)] hover:text-white disabled:opacity-25"
                 >
-                    <ArrowDown size={11} />
+                    <ArrowDown size={12} className="shrink-0" />
                 </button>
                 <button
                     type="button"
                     onClick={() => handleRemoveRace(race.id)}
                     disabled={draft.races.length <= 1}
                     title="Remove race"
-                    className="p-0.5 text-[var(--text-muted)] hover:text-[var(--accent-red)] disabled:opacity-25"
+                    aria-label={`Remove round ${index + 1}`}
+                    className="flex h-7 w-7 sm:h-5 sm:w-5 items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-red)] disabled:opacity-25"
                 >
-                    <Trash2 size={11} />
+                    <Trash2 size={12} className="shrink-0" />
                 </button>
             </div>
         </div>
@@ -637,10 +640,10 @@ export function CardStudioPage() {
     };
 
     return (
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
             {/* Compact Header */}
             <div className="flex flex-col gap-3 border-b border-[var(--border-color)] pb-4 md:flex-row md:items-center md:justify-between">
-                <div className="border-l-4 border-[var(--accent-red)] pl-3 md:pl-4">
+                <div className="min-w-0 border-l-4 border-[var(--accent-red)] pl-3 md:pl-4">
                     <div className="font-oxanium text-[10px] font-bold uppercase tracking-[0.26em] text-[var(--accent-red)]">
                         CUSTOM CARD BUILDER // 100% LOCAL
                     </div>
@@ -649,57 +652,59 @@ export function CardStudioPage() {
                     </h1>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center shrink-0">
                     <div
                         role="group"
                         aria-label="Card mode"
-                        className="inline-grid grid-cols-2 gap-1 border border-[var(--border-color)] bg-[var(--bg-darker)] p-1"
+                        className="grid w-full grid-cols-2 gap-1 border border-[var(--border-color)] bg-[var(--bg-darker)] p-1 sm:w-auto"
                     >
                         <button
                             type="button"
                             aria-pressed={draft.mode === 'race'}
                             onClick={() => updateDraft('mode', 'race')}
-                            className={`flex items-center justify-center gap-1.5 px-3 py-1.5 font-display text-xs uppercase tracking-wider transition-colors ${
+                            className={`flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 font-display text-xs leading-none uppercase tracking-wider transition-colors ${
                                 draft.mode === 'race'
                                     ? 'bg-[var(--accent-red)] text-white'
                                     : 'text-[var(--text-secondary)] hover:text-white'
                             }`}
                         >
-                            <Flag size={13} />
+                            <Flag size={13} className="shrink-0" />
                             <span>RACE</span>
                         </button>
                         <button
                             type="button"
                             aria-pressed={draft.mode === 'qualifying'}
                             onClick={() => updateDraft('mode', 'qualifying')}
-                            className={`flex items-center justify-center gap-1.5 px-3 py-1.5 font-display text-xs uppercase tracking-wider transition-colors ${
+                            className={`flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 font-display text-xs leading-none uppercase tracking-wider transition-colors ${
                                 draft.mode === 'qualifying'
                                     ? 'bg-[var(--accent-red)] text-white'
                                     : 'text-[var(--text-secondary)] hover:text-white'
                             }`}
                         >
-                            <Timer size={13} />
+                            <Timer size={13} className="shrink-0" />
                             <span>QUALI</span>
                         </button>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={handleLoadExample}
-                        className="inline-flex items-center gap-1.5 border border-[var(--accent-yellow)]/50 bg-[var(--accent-yellow)]/10 px-3 py-2 font-oxanium text-[10px] font-bold uppercase tracking-wider text-[var(--accent-yellow)] transition-colors hover:bg-[var(--accent-yellow)] hover:text-black"
-                    >
-                        <Sparkles size={13} />
-                        <span>Example</span>
-                    </button>
+                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+                        <button
+                            type="button"
+                            onClick={handleLoadExample}
+                            className="inline-flex items-center justify-center gap-1.5 border border-[var(--accent-yellow)]/50 bg-[var(--accent-yellow)]/10 px-3 py-2 font-oxanium text-[10px] font-bold leading-none uppercase tracking-wider text-[var(--accent-yellow)] transition-colors hover:bg-[var(--accent-yellow)] hover:text-black"
+                        >
+                            <Sparkles size={13} className="shrink-0" />
+                            <span>Example</span>
+                        </button>
 
-                    <button
-                        type="button"
-                        onClick={handleResetAll}
-                        className="inline-flex items-center gap-1.5 border border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2 font-oxanium text-[10px] uppercase tracking-wider text-[var(--text-secondary)] transition-colors hover:border-white/40 hover:text-white"
-                    >
-                        <RotateCcw size={13} />
-                        <span>Reset</span>
-                    </button>
+                        <button
+                            type="button"
+                            onClick={handleResetAll}
+                            className="inline-flex items-center justify-center gap-1.5 border border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2 font-oxanium text-[10px] leading-none uppercase tracking-wider text-[var(--text-secondary)] transition-colors hover:border-white/40 hover:text-white"
+                        >
+                            <RotateCcw size={13} className="shrink-0" />
+                            <span>Reset</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -708,7 +713,7 @@ export function CardStudioPage() {
                 <button
                     type="button"
                     onClick={() => setMobileTab('editor')}
-                    className={`py-2 font-display text-xs uppercase tracking-wider transition-colors ${
+                    className={`flex items-center justify-center py-2.5 font-display text-xs leading-none uppercase tracking-wider transition-colors ${
                         mobileTab === 'editor' ? 'bg-[var(--accent-red)] text-white' : 'text-[var(--text-secondary)]'
                     }`}
                 >
@@ -717,31 +722,32 @@ export function CardStudioPage() {
                 <button
                     type="button"
                     onClick={() => setMobileTab('preview')}
-                    className={`py-2 font-display text-xs uppercase tracking-wider transition-colors ${
+                    className={`flex items-center justify-center py-2.5 font-display text-xs leading-none uppercase tracking-wider transition-colors ${
                         mobileTab === 'preview' ? 'bg-[var(--accent-red)] text-white' : 'text-[var(--text-secondary)]'
                     }`}
                 >
-                    PREVIEW & DOWNLOAD
+                    PREVIEW
                 </button>
             </div>
 
             {/* Main 2-Column Studio */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_440px]">
+            <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_440px]">
                 {/* Left Column: Editor */}
-                <div className={`space-y-4 ${mobileTab === 'preview' ? 'hidden lg:block' : ''}`}>
+                <div className={`min-w-0 space-y-4 ${mobileTab === 'preview' ? 'hidden lg:block' : ''}`}>
                     {/* Panel 1: Driver & Team */}
-                    <section className="border border-[var(--border-color)] bg-[var(--bg-panel)] p-4 space-y-3">
-                        <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2">
-                            <h2 className="font-oxanium text-xs font-bold uppercase tracking-[0.2em] text-white">
+                    <section className="min-w-0 border border-[var(--border-color)] bg-[var(--bg-panel)] p-3.5 sm:p-4 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] pb-2">
+                            <h2 className="font-oxanium text-xs font-bold uppercase tracking-[0.18em] text-white">
                                 <span className="text-[var(--accent-red)]">01 //</span> Driver & Team
                             </h2>
                             <button
                                 type="button"
                                 onClick={() => setShowTeamCustomize(prev => !prev)}
-                                className="inline-flex items-center gap-1.5 font-oxanium text-[10px] uppercase tracking-wider text-[var(--text-secondary)] hover:text-white"
+                                className="inline-flex items-center justify-center gap-1.5 font-oxanium text-[10px] leading-none uppercase tracking-wider text-[var(--text-secondary)] hover:text-white"
                             >
-                                <SlidersHorizontal size={11} />
-                                <span>{showTeamCustomize ? 'Hide logo/color' : 'Customize / Upload PNG'}</span>
+                                <SlidersHorizontal size={11} className="shrink-0" />
+                                <span className="sm:hidden">{showTeamCustomize ? 'Hide' : 'Customize'}</span>
+                                <span className="hidden sm:inline">{showTeamCustomize ? 'Hide logo/color' : 'Customize / Upload PNG'}</span>
                             </button>
                         </div>
 
@@ -949,7 +955,7 @@ export function CardStudioPage() {
                     </section>
 
                     {/* Panel 2: Driver Photo */}
-                    <section className="border border-[var(--border-color)] bg-[var(--bg-panel)] p-4 space-y-3">
+                    <section className="min-w-0 border border-[var(--border-color)] bg-[var(--bg-panel)] p-3.5 sm:p-4 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] pb-2">
                             <h2 className="font-oxanium text-xs font-bold uppercase tracking-[0.2em] text-white">
                                 <span className="text-[var(--accent-red)]">02 //</span> Driver Photo
@@ -1149,22 +1155,22 @@ export function CardStudioPage() {
                     </section>
 
                     {/* Panel 3: Calendar & Results */}
-                    <section className="border border-[var(--border-color)] bg-[var(--bg-panel)] p-4 space-y-3">
+                    <section className="min-w-0 border border-[var(--border-color)] bg-[var(--bg-panel)] p-3.5 sm:p-4 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] pb-2">
-                            <h2 className="font-oxanium text-xs font-bold uppercase tracking-[0.2em] text-white">
-                                <span className="text-[var(--accent-red)]">03 //</span> Calendar & Results ({draft.races.length})
+                            <h2 className="font-oxanium text-xs font-bold uppercase tracking-[0.18em] text-white">
+                                <span className="text-[var(--accent-red)]">03 //</span> Calendar ({draft.races.length})
                             </h2>
                             <div className="flex flex-wrap items-center gap-1.5">
                                 <button
                                     type="button"
                                     onClick={() => setShowQuickPaste(prev => !prev)}
-                                    className="inline-flex items-center gap-1 border border-[var(--border-color)] bg-[var(--bg-darker)] px-2 py-1 font-oxanium text-[10px] uppercase tracking-wider text-[var(--text-secondary)] hover:border-[var(--accent-yellow)] hover:text-white"
+                                    className="inline-flex items-center justify-center gap-1 border border-[var(--border-color)] bg-[var(--bg-darker)] px-2.5 py-1.5 font-oxanium text-[10px] leading-none uppercase tracking-wider text-[var(--text-secondary)] hover:border-[var(--accent-yellow)] hover:text-white"
                                 >
-                                    <ClipboardPaste size={11} />
+                                    <ClipboardPaste size={11} className="shrink-0" />
                                     <span>Quick Paste</span>
                                 </button>
                                 {draft.mode === 'race' && (
-                                    <label className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--border-color)] bg-[var(--bg-darker)] px-2 py-1 font-oxanium text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+                                    <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 border border-[var(--border-color)] bg-[var(--bg-darker)] px-2.5 py-1.5 font-oxanium text-[10px] leading-none uppercase tracking-wider text-[var(--text-secondary)]">
                                         <input
                                             type="checkbox"
                                             checked={draft.showSprints}
@@ -1177,30 +1183,30 @@ export function CardStudioPage() {
                                 <button
                                     type="button"
                                     onClick={handleClearResults}
-                                    className="border border-[var(--border-color)] bg-[var(--bg-darker)] px-2 py-1 font-oxanium text-[10px] uppercase tracking-wider text-[var(--text-secondary)] hover:border-white/40 hover:text-white"
+                                    className="inline-flex items-center justify-center border border-[var(--border-color)] bg-[var(--bg-darker)] px-2.5 py-1.5 font-oxanium text-[10px] leading-none uppercase tracking-wider text-[var(--text-secondary)] hover:border-white/40 hover:text-white"
                                 >
                                     Clear
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleAddRace}
-                                    className="inline-flex items-center gap-1 border border-[var(--accent-red)]/60 bg-[var(--accent-red)]/10 px-2 py-1 font-oxanium text-[10px] uppercase tracking-wider text-white hover:bg-[var(--accent-red)]"
+                                    className="inline-flex items-center justify-center gap-1 border border-[var(--accent-red)]/60 bg-[var(--accent-red)]/10 px-2.5 py-1.5 font-oxanium text-[10px] leading-none uppercase tracking-wider text-white hover:bg-[var(--accent-red)]"
                                 >
-                                    <Plus size={12} />
+                                    <Plus size={12} className="shrink-0" />
                                     <span>Add GP</span>
                                 </button>
                             </div>
                         </div>
 
                         {/* Calendar Presets */}
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="mr-0.5 font-oxanium text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Presets:</span>
+                        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide sm:flex-wrap sm:overflow-visible sm:pb-0">
+                            <span className="mr-0.5 shrink-0 font-oxanium text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Presets:</span>
                             {CALENDAR_PRESETS.map(preset => (
                                 <button
                                     key={preset.id}
                                     type="button"
                                     onClick={() => handleApplyPreset(preset.id)}
-                                    className="border border-[var(--border-color)] bg-[var(--bg-darker)] px-2 py-1 font-oxanium text-[10px] uppercase tracking-wide text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-yellow)] hover:text-white"
+                                    className="shrink-0 border border-[var(--border-color)] bg-[var(--bg-darker)] px-2.5 py-1.5 font-oxanium text-[10px] leading-none uppercase tracking-wide text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-yellow)] hover:text-white"
                                 >
                                     {preset.label}
                                 </button>
@@ -1263,7 +1269,7 @@ export function CardStudioPage() {
                 </div>
 
                 {/* Right Column: Viewport-Fit Sticky Live Preview */}
-                <div className={`${mobileTab === 'editor' ? 'hidden lg:block' : ''}`}>
+                <div className={`min-w-0 ${mobileTab === 'editor' ? 'hidden lg:block' : ''}`}>
                     <div className="space-y-2.5 lg:sticky lg:top-20">
                         <div className="flex items-center justify-between border border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-1.5">
                             <span className="font-oxanium text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-secondary)]">
@@ -1320,9 +1326,9 @@ export function CardStudioPage() {
                                 type="button"
                                 onClick={() => void handleExportPng()}
                                 disabled={isExporting}
-                                className="flex items-center justify-center gap-2 border border-[var(--accent-red)] bg-[var(--accent-red)] px-4 py-2.5 font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                className="flex items-center justify-center gap-2 border border-[var(--accent-red)] bg-[var(--accent-red)] px-4 py-3 sm:py-2.5 font-display text-xs sm:text-sm font-bold leading-none uppercase tracking-wider text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                                <Download size={15} />
+                                <Download size={15} className="shrink-0" />
                                 <span>{isExporting ? 'GENERATING...' : 'DOWNLOAD PNG (2X)'}</span>
                             </button>
 
@@ -1331,9 +1337,9 @@ export function CardStudioPage() {
                                 onClick={() => void handleCopyPng()}
                                 disabled={isExporting}
                                 title="Copy card image to clipboard"
-                                className="inline-flex items-center justify-center gap-1.5 border border-[var(--border-sharp)] bg-[var(--bg-panel)] px-3.5 py-2.5 font-display text-xs uppercase tracking-wider text-white transition-colors hover:border-[var(--accent-yellow)] hover:text-[var(--accent-yellow)] disabled:cursor-not-allowed disabled:opacity-60"
+                                className="inline-flex items-center justify-center gap-1.5 border border-[var(--border-sharp)] bg-[var(--bg-panel)] px-3.5 py-3 sm:py-2.5 font-display text-xs leading-none uppercase tracking-wider text-white transition-colors hover:border-[var(--accent-yellow)] hover:text-[var(--accent-yellow)] disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                                <Copy size={14} />
+                                <Copy size={14} className="shrink-0" />
                                 <span>COPY</span>
                             </button>
                         </div>

@@ -434,19 +434,32 @@ export function SeasonAwardsPage({ season }: SeasonAwardsPageProps) {
                         <div className="inline-flex items-center gap-3 border-x border-[var(--accent-red)] px-4 py-1">
                             <span className="font-oxanium text-xs uppercase tracking-[0.28em] text-[var(--accent-red)]">Season Awards</span>
                         </div>
-                        <div className="mt-6 max-w-4xl">
-                            <h1 className="font-display text-5xl uppercase leading-none tracking-tight text-white md:text-8xl">{season} Wrapped</h1>
-                            <p className="mt-4 max-w-2xl font-ui text-sm leading-relaxed text-[var(--text-secondary)] md:text-lg">
+                        <div className="mt-5 md:mt-6 max-w-4xl">
+                            <h1 className="font-display text-4xl uppercase leading-none tracking-tight text-white md:text-8xl">{season} Awards</h1>
+                            <p className="mt-3 md:mt-4 max-w-2xl font-ui text-sm leading-relaxed text-[var(--text-secondary)] md:text-lg">
                                 Community opinion and official Grand Prix performance are shown separately. Each award uses a clear metric, and exact ties can have multiple winners.
                             </p>
                         </div>
-                        <div className="mt-8 grid gap-4 md:grid-cols-3">
-                            <HeroStat label="Community-rated GPs" value={`${awardsSummary.ratedRaceCount}/${awardsSummary.completedRaceCount}`} accentColor="#E10600" />
+                        <div className="mt-6 md:mt-8 grid grid-cols-3 gap-2 md:gap-4">
+                            <HeroStat label="Community GPs" value={`${awardsSummary.ratedRaceCount}/${awardsSummary.completedRaceCount}`} accentColor="#E10600" />
                             <HeroStat label="Drivers rated" value={String(awardsSummary.driverCount)} accentColor="#F4C542" />
                             <HeroStat label="Awards ready" value={String(readyAwardsCount)} accentColor="#38BDF8" />
                         </div>
                     </div>
                 </m.section>
+
+                {/* Mobile quick jump bar */}
+                <div className="sticky top-14 z-20 -mx-1 flex gap-2 overflow-x-auto bg-[var(--bg-main)]/90 px-1 py-2 backdrop-blur-md scrollbar-hide md:hidden">
+                    {(['community', 'track'] as const).map(group => (
+                        <a
+                            key={group}
+                            href={`#awards-${group}`}
+                            className="inline-flex shrink-0 items-center justify-center border border-[var(--border-sharp)] bg-[var(--bg-panel)] px-3.5 py-2 font-oxanium text-[10px] font-bold uppercase leading-none tracking-widest text-white"
+                        >
+                            {GROUP_CONFIG[group].title}
+                        </a>
+                    ))}
+                </div>
 
                 {(['community', 'track'] as const).map(group => {
                     const groupAwards = awardsSummary.awards.filter(award => award.group === group);

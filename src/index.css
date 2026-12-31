@@ -231,6 +231,37 @@ h6 {
    COMPONENTS & UTILITIES
 ────────────────────────────────────────────────────────────────────────── */
 
+/* Consistent button and icon centering utilities */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.ui-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+@media (min-width: 768px) {
+  .ui-icon-btn {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+
+.scroll-fade-x {
+  mask-image: linear-gradient(90deg, #000 0%, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 92%, transparent 100%);
+}
+
 /* Hide scrollbar but keep scroll functionality */
 .scrollbar-hide {
   -ms-overflow-style: none;
@@ -465,17 +496,10 @@ h6 {
 ────────────────────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
 
-  /* Better touch targets */
-  button,
-  a,
-  [role="button"] {
-    min-height: 44px;
-    min-width: 44px;
-  }
-
-  /* Prevent horizontal scroll */
+  /* Prevent horizontal scroll without breaking position: sticky */
+  html,
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   /* Smaller padding for mobile */

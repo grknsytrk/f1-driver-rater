@@ -107,8 +107,8 @@ describe('SeasonAwardsPage', () => {
 
         await renderAwards();
 
-        expect(container.textContent).toContain('2024 Wrapped');
-        expect(container.textContent).toContain('Community-rated GPs');
+        expect(container.textContent).toContain('2024 Awards');
+        expect(container.textContent).toContain('Community GPs');
         expect(container.textContent).toContain('Data source');
         expect(container.textContent).toContain('Winner rule');
         expect(container.textContent).toContain('MaxVerstappen');

@@ -89,10 +89,10 @@ function ShareLinkToolbarButton({ disabled, onCreateShareLink }: ShareLinkToolba
                     aria-label="Create a shareable interactive link for your season rankings"
                     onClick={() => void handleClick()}
                     disabled={disabled || isLinking}
-                    className="group flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-2.5 py-1.5 bg-[var(--bg-panel)] border border-[var(--border-color)] hover:border-[#00FF88] transition-all hover:bg-[var(--bg-panel-hover)] disabled:opacity-50"
+                    className="group flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-2.5 py-2 md:py-1.5 bg-[var(--bg-panel)] border border-[var(--border-color)] hover:border-[#00FF88] transition-all hover:bg-[var(--bg-panel-hover)] disabled:opacity-50"
                 >
                     <Link2 size={14} className="shrink-0 text-[var(--text-muted)] group-hover:text-[#00FF88]" />
-                    <span className="font-ui font-bold text-[10px] xl:text-[11px] text-white uppercase tracking-wider hidden md:inline">
+                    <span className="font-ui font-bold text-[10px] xl:text-[11px] leading-none text-white uppercase tracking-wider">
                         {isLinking ? 'LINKING...' : 'SHARE LINK'}
                     </span>
                 </button>
@@ -695,16 +695,17 @@ export function ResultsDashboard({ season, onReset, onSelectDriver, onOpenWrappe
                             )}
                         </p>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:flex md:items-center gap-1.5 w-full lg:w-auto">
+                        <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto">
                             <ShadcnTooltip>
                                 <TooltipTrigger asChild>
                                     <button
                                         aria-label="Export your season ratings as a JSON backup file"
                                         onClick={handleExportJson}
-                                        className="group flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-2.5 py-1.5 bg-[var(--bg-panel)] border border-[var(--border-color)] hover:border-[#00FF88] transition-all hover:bg-[var(--bg-panel-hover)]"
+                                        className="group flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-2.5 py-2 md:py-1.5 bg-[var(--bg-panel)] border border-[var(--border-color)] hover:border-[#00FF88] transition-all hover:bg-[var(--bg-panel-hover)]"
                                     >
                                         <FileJson size={14} className="shrink-0 text-[var(--text-muted)] group-hover:text-[#00FF88]" />
-                                        <span className="font-ui font-bold text-[10px] xl:text-[11px] text-white uppercase tracking-wider hidden md:inline">EXPORT JSON</span>
+                                        <span className="font-ui font-bold text-[10px] xl:text-[11px] leading-none text-white uppercase tracking-wider sm:hidden">JSON ↓</span>
+                                        <span className="font-ui font-bold text-[10px] xl:text-[11px] leading-none text-white uppercase tracking-wider hidden sm:inline">EXPORT JSON</span>
                                     </button>
                                 </TooltipTrigger>
                                 <TooltipContent
@@ -721,10 +722,11 @@ export function ResultsDashboard({ season, onReset, onSelectDriver, onOpenWrappe
                                     <button
                                         aria-label="Import a JSON backup to restore your season ratings"
                                         onClick={handleImportClick}
-                                        className="group flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-2.5 py-1.5 bg-[var(--bg-panel)] border border-[var(--border-color)] hover:border-[var(--accent-yellow)] transition-all hover:bg-[var(--bg-panel-hover)]"
+                                        className="group flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-2.5 py-2 md:py-1.5 bg-[var(--bg-panel)] border border-[var(--border-color)] hover:border-[var(--accent-yellow)] transition-all hover:bg-[var(--bg-panel-hover)]"
                                     >
                                         <Upload size={14} className="shrink-0 text-[var(--text-muted)] group-hover:text-[var(--accent-yellow)]" />
-                                        <span className="font-ui font-bold text-[10px] xl:text-[11px] text-white uppercase tracking-wider hidden md:inline">IMPORT JSON</span>
+                                        <span className="font-ui font-bold text-[10px] xl:text-[11px] leading-none text-white uppercase tracking-wider sm:hidden">JSON ↑</span>
+                                        <span className="font-ui font-bold text-[10px] xl:text-[11px] leading-none text-white uppercase tracking-wider hidden sm:inline">IMPORT JSON</span>
                                     </button>
                                 </TooltipTrigger>
                                 <TooltipContent
@@ -754,10 +756,11 @@ export function ResultsDashboard({ season, onReset, onSelectDriver, onOpenWrappe
                                         aria-label="Generate a shareable PNG card from your season ratings"
                                         onClick={handleGenerateCard}
                                         disabled={activeRankedAverages.length === 0}
-                                        className="group flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-2.5 py-1.5 bg-[var(--bg-panel)] border border-[var(--border-color)] hover:border-white transition-all hover:bg-[var(--bg-panel-hover)] disabled:opacity-50"
+                                        className="group flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-2.5 py-2 md:py-1.5 bg-[var(--bg-panel)] border border-[var(--border-color)] hover:border-white transition-all hover:bg-[var(--bg-panel-hover)] disabled:opacity-50"
                                     >
                                         <ImageDown size={14} className="shrink-0 text-[var(--text-muted)] group-hover:text-white" />
-                                        <span className="font-ui font-bold text-[10px] xl:text-[11px] text-white uppercase tracking-wider hidden md:inline">GENERATE CARD</span>
+                                        <span className="font-ui font-bold text-[10px] xl:text-[11px] leading-none text-white uppercase tracking-wider sm:hidden">CARD</span>
+                                        <span className="font-ui font-bold text-[10px] xl:text-[11px] leading-none text-white uppercase tracking-wider hidden sm:inline">GENERATE CARD</span>
                                     </button>
                                 </TooltipTrigger>
                                 <TooltipContent
@@ -774,10 +777,11 @@ export function ResultsDashboard({ season, onReset, onSelectDriver, onOpenWrappe
                                     <button
                                         aria-label="Clear all season ratings"
                                         onClick={handleReset}
-                                        className="group flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-2.5 py-1.5 bg-[var(--bg-panel)] border border-[var(--border-color)] hover:border-[var(--accent-red)] transition-all hover:bg-[var(--bg-panel-hover)]"
+                                        className="group flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-2.5 py-2 md:py-1.5 bg-[var(--bg-panel)] border border-[var(--border-color)] hover:border-[var(--accent-red)] transition-all hover:bg-[var(--bg-panel-hover)]"
                                     >
                                         <RotateCcw size={14} className="shrink-0 text-[var(--text-muted)] group-hover:text-[var(--accent-red)]" />
-                                        <span className="font-ui font-bold text-[10px] xl:text-[11px] text-white uppercase tracking-wider hidden md:inline">CLEAR ALL</span>
+                                        <span className="font-ui font-bold text-[10px] xl:text-[11px] leading-none text-white uppercase tracking-wider sm:hidden">CLEAR</span>
+                                        <span className="font-ui font-bold text-[10px] xl:text-[11px] leading-none text-white uppercase tracking-wider hidden sm:inline">CLEAR ALL</span>
                                     </button>
                                 </TooltipTrigger>
                                 <TooltipContent

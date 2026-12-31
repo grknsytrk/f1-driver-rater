@@ -75,37 +75,48 @@ export function CommunityNotice({ status, legacy = false }: { status: CommunityS
         || (status === 'unavailable' && !showRateLimitCard)
         || (status !== 'disabled' && legacy);
 
+    const [detailsOpen, setDetailsOpen] = useState(false);
+
     if (!hasVisibleNotice) return null;
 
     return (
-        <div className="mb-3 space-y-2.5 font-oxanium text-xs leading-relaxed text-[var(--text-muted)]">
+        <div className="mb-3 space-y-2 font-oxanium text-xs leading-relaxed text-[var(--text-muted)]">
             {showRateLimitCard && (
                 <section
                     role="status"
                     aria-live="polite"
-                    className="relative overflow-hidden border border-[var(--accent-yellow)]/30 border-l-2 border-l-[var(--accent-yellow)] bg-gradient-to-r from-[var(--accent-yellow)]/[0.08] via-[var(--bg-panel)] to-[var(--bg-panel)] p-3.5 md:p-4"
+                    className="relative overflow-hidden border border-[var(--accent-yellow)]/30 border-l-2 border-l-[var(--accent-yellow)] bg-gradient-to-r from-[var(--accent-yellow)]/[0.08] via-[var(--bg-panel)] to-[var(--bg-panel)] p-2.5 md:p-4"
                 >
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-start gap-2.5 md:gap-3">
                         <span
                             aria-hidden="true"
-                            className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-[var(--accent-yellow)]/35 bg-[var(--bg-darker)] text-[var(--accent-yellow)]"
+                            className="mt-0.5 flex h-7 w-7 md:h-9 md:w-9 shrink-0 items-center justify-center border border-[var(--accent-yellow)]/35 bg-[var(--bg-darker)] text-[var(--accent-yellow)]"
                         >
-                            <ShieldAlert size={18} />
+                            <ShieldAlert size={16} className="shrink-0" />
                         </span>
                         <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="font-display-condensed text-sm font-bold uppercase tracking-wider text-[var(--accent-yellow)] md:text-base">
-                                    KEEPING COMMUNITY RATINGS FAIR
-                                </h3>
-                                <span className="border border-[var(--accent-yellow)]/35 bg-[var(--accent-yellow)]/10 px-2 py-0.5 font-oxanium text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--accent-yellow)]">
-                                    COOLDOWN ACTIVE
-                                </span>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
+                                    <h3 className="font-display-condensed text-xs font-bold uppercase tracking-wider text-[var(--accent-yellow)] md:text-base">
+                                        KEEPING COMMUNITY RATINGS FAIR
+                                    </h3>
+                                    <span className="border border-[var(--accent-yellow)]/35 bg-[var(--accent-yellow)]/10 px-1.5 py-0.5 font-oxanium text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--accent-yellow)]">
+                                        COOLDOWN ACTIVE
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setDetailsOpen(prev => !prev)}
+                                    className="font-oxanium text-[10px] uppercase tracking-wider text-[var(--accent-yellow)] underline underline-offset-2 md:hidden"
+                                >
+                                    {detailsOpen ? 'Hide' : 'Details'}
+                                </button>
                             </div>
-                            <p className="mt-1.5 font-oxanium text-[11px] leading-relaxed text-[var(--text-secondary)] md:text-xs">
+                            <p className={`${detailsOpen ? 'block' : 'hidden md:block'} mt-1.5 font-oxanium text-[11px] leading-relaxed text-[var(--text-secondary)] md:text-xs`}>
                                 We’ve detected high account activity from this internet connection recently. To prevent multi-account manipulation and keep scores fair, ratings from this connection are{' '}
                                 <strong className="font-semibold text-white">temporarily excluded from community averages</strong>. Shared networks can trigger this limit too, and it resets automatically after a short cooldown.
                             </p>
-                            <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[var(--accent-yellow)]/15 pt-2 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                            <div className={`${detailsOpen ? 'flex' : 'hidden md:flex'} mt-2 flex-wrap items-center gap-2 border-t border-[var(--accent-yellow)]/15 pt-2 text-[10px] uppercase tracking-wider text-[var(--text-muted)]`}>
                                 <span className="inline-flex items-center gap-1.5 text-[var(--accent-yellow)]/90">
                                     <ShieldCheck size={12} aria-hidden="true" />
                                     YOUR RATINGS REMAIN SAVED ON THIS DEVICE

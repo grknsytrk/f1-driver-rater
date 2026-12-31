@@ -104,17 +104,29 @@ export function applyCanonicalRounds<T extends RaceLike>(races: T[], calendar: R
         .sort((a, b) => getRaceStartMs(a) - getRaceStartMs(b));
 }
 
-const SEASONS_FALLBACK: Season[] = [
-    { season: '2026', url: '' },
-    { season: '2025', url: '' },
-    { season: '2024', url: '' },
-    { season: '2023', url: '' },
-    { season: '2022', url: '' },
-    { season: '2021', url: '' },
-    { season: '2020', url: '' },
-    { season: '2019', url: '' },
-    { season: '2018', url: '' },
-];
+function buildSeasonsFallback(): Season[] {
+    const maxYear = Math.max(2026, new Date().getUTCFullYear());
+    const result: Season[] = [];
+    for (let year = maxYear; year >= 2018; year -= 1) {
+        result.push({ season: String(year), url: '' });
+    }
+    return result;
+}
+
+const SEASONS_FALLBACK: Season[] = buildSeasonsFallback();
+
+function mergeWithFallbackSeasons(remote: Season[]): Season[] {
+    const bySeason = new Map<string, Season>();
+    for (const s of buildSeasonsFallback()) {
+        bySeason.set(s.season, s);
+    }
+    for (const s of remote) {
+        if (parseInt(s.season, 10) >= 2018) {
+            bySeason.set(s.season, s);
+        }
+    }
+    return Array.from(bySeason.values()).sort((a, b) => Number(b.season) - Number(a.season));
+}
 
 // Fetch available seasons (2018-current)
 export async function getSeasons(options?: ApiRequestOptions): Promise<Season[]> {
@@ -133,7 +145,7 @@ export async function getSeasons(options?: ApiRequestOptions): Promise<Season[]>
             );
             const seasons = (response.data?.MRData?.SeasonTable?.Seasons ?? []) as Season[];
             // Filter to recent seasons and reverse for newest first
-            return seasons.filter(s => parseInt(s.season, 10) >= 2018).reverse();
+            return mergeWithFallbackSeasons(seasons);
         },
         24 * 60 * 60 * 1000,
         {
