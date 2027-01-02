@@ -21,6 +21,7 @@ import {
   TeammateWarsRouteFallback,
 } from './components/RouteFallbacks';
 import { getSeasons, getRaces } from './api/f1Api';
+import { getAvailableManifestSeasonsSync, getLatestAvailableSeasonSync } from './api/staticSeasonData';
 import {
   AwardsRoute,
   DriverProfileRoute,
@@ -344,11 +345,8 @@ function App() {
   const isSharePage = pathParts[0] === 'share';
   const isHomePage = pathname === '/' || pathname === '';
 
-  const latestSeason = String(Math.max(2026, new Date().getUTCFullYear()));
-  const popularSeasons = Array.from(
-    { length: Number(latestSeason) - 2018 + 1 },
-    (_, i) => Number(latestSeason) - i,
-  );
+  const latestSeason = getLatestAvailableSeasonSync();
+  const popularSeasons = getAvailableManifestSeasonsSync().map(Number);
   const showResultsButton = Boolean(currentSeason);
   const showSeasonActions = Boolean(
     currentSeason && !isResultsPage && !isQuickRatePage && !isRacePage && !isTeammateWarsPage && !isStandingsPage && !isAwardsPage && !isDriverProfilePage && !isWrappedPage

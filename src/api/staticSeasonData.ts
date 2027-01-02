@@ -255,6 +255,16 @@ export function getSeasonManifestSync(): SeasonManifest {
     return STATIC_MANIFEST;
 }
 
+export function getAvailableManifestSeasonsSync(): string[] {
+    return Object.keys(STATIC_MANIFEST?.seasons ?? {})
+        .filter(key => /^\d{4}$/.test(key))
+        .sort((a, b) => Number(b) - Number(a));
+}
+
+export function getLatestAvailableSeasonSync(): string {
+    return getAvailableManifestSeasonsSync()[0] ?? '2026';
+}
+
 /**
  * Updates the in-memory cached bundle (e.g. after merging newly completed live rounds)
  * so subsequent queries do not re-fetch or re-merge the same diff rounds.

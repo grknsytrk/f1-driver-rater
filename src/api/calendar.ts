@@ -2,6 +2,7 @@ import type { Race, Season } from '../types';
 import { getCacheEntry, getGranularTtl, markCacheHit, setCache, swrFetch } from './jolpicaCache';
 import { jolpicaClient, type ApiRequestOptions } from './jolpicaClient';
 import {
+    getAvailableManifestSeasonsSync,
     getStaticRaces,
     getStaticRacesSync,
     isFetchMockedOrAvailable,
@@ -105,12 +106,7 @@ export function applyCanonicalRounds<T extends RaceLike>(races: T[], calendar: R
 }
 
 function buildSeasonsFallback(): Season[] {
-    const maxYear = Math.max(2026, new Date().getUTCFullYear());
-    const result: Season[] = [];
-    for (let year = maxYear; year >= 2018; year -= 1) {
-        result.push({ season: String(year), url: '' });
-    }
-    return result;
+    return getAvailableManifestSeasonsSync().map(season => ({ season, url: '' }));
 }
 
 const SEASONS_FALLBACK: Season[] = buildSeasonsFallback();

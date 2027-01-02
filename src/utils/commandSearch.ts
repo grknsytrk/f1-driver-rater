@@ -1,18 +1,14 @@
-import { getStaticSeasonBundle, type CompactSeasonBundle } from '../api/staticSeasonData';
+import {
+    getAvailableManifestSeasonsSync,
+    getLatestAvailableSeasonSync,
+    getStaticSeasonBundle,
+    type CompactSeasonBundle,
+} from '../api/staticSeasonData';
 import { getTeamColor } from '../types';
 
-function buildCommandSearchSeasons(): string[] {
-    const maxYear = Math.max(2026, new Date().getUTCFullYear());
-    const years: string[] = [];
-    for (let year = maxYear; year >= 2018; year -= 1) {
-        years.push(String(year));
-    }
-    return years;
-}
+export const COMMAND_SEARCH_SEASONS = getAvailableManifestSeasonsSync();
 
-export const COMMAND_SEARCH_SEASONS = buildCommandSearchSeasons();
-
-export const DEFAULT_ACTIVE_SEASON = '2026';
+export const DEFAULT_ACTIVE_SEASON = getLatestAvailableSeasonSync();
 
 export type CommandCategory = 'all' | 'drivers' | 'teams' | 'races' | 'seasons' | 'pages';
 export type CommandItemKind = Exclude<CommandCategory, 'all'>;
